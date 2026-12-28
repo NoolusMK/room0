@@ -3,159 +3,283 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#e11d48" />
+  <meta name="theme-color" content="#13171f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Room Zero — Закрытый школьный форум</title>
-  <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Room%20Zero%22%2C%22short_name%22%3A%22Room%20Zero%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230c0e12%22%2C%22theme_color%22%3A%22%23e11d48%22%7D" />
+  <title>Room Zero</title>
+  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23e11d48'/%3E%3Cstop offset='100%25' stop-color='%23881337'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='system-ui,sans-serif' font-weight='900' font-size='26'%3ERZ%3C/text%3E%3C/svg%3E" />
+  <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Room%20Zero%22%2C%22short_name%22%3A%22Room%20Zero%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230c0e12%22%2C%22theme_color%22%3A%22%2313171f%22%7D" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0c0e12;
       --panel: #13171f;
       --panel2: #191e28;
-      --line: #262d3d;
+      --line: rgba(148, 163, 184, 0.14);
+      --line-soft: rgba(148, 163, 184, 0.08);
       --accent: #e11d48;
       --accent-hover: #f43f5e;
-      --accent-soft: rgba(225, 29, 72, 0.16);
-      --accent-border: rgba(225, 29, 72, 0.55);
+      --accent-soft: rgba(225, 29, 72, 0.14);
+      --accent-border: rgba(225, 29, 72, 0.35);
       --accent-text: #fb7185;
+      --dm-out: rgba(225, 29, 72, 0.24);
+      --dm-out-border: rgba(225, 29, 72, 0.42);
     }
     html[data-theme="crimson"] {
-      --accent: #e11d48; --accent-hover: #f43f5e; --accent-soft: rgba(225, 29, 72, 0.16); --accent-border: rgba(225, 29, 72, 0.55); --accent-text: #fb7185;
+      --accent: #e11d48; --accent-hover: #f43f5e; --accent-soft: rgba(225, 29, 72, 0.14); --accent-border: rgba(225, 29, 72, 0.35); --accent-text: #fb7185;
+      --dm-out: rgba(225, 29, 72, 0.24); --dm-out-border: rgba(225, 29, 72, 0.42);
     }
     html[data-theme="cyber"] {
-      --accent: #06b6d4; --accent-hover: #22d3ee; --accent-soft: rgba(6, 182, 212, 0.16); --accent-border: rgba(6, 182, 212, 0.55); --accent-text: #67e8f9;
+      --accent: #06b6d4; --accent-hover: #22d3ee; --accent-soft: rgba(6, 182, 212, 0.14); --accent-border: rgba(6, 182, 212, 0.35); --accent-text: #67e8f9;
+      --dm-out: rgba(6, 182, 212, 0.22); --dm-out-border: rgba(6, 182, 212, 0.40);
     }
     html[data-theme="emerald"] {
-      --accent: #10b981; --accent-hover: #34d399; --accent-soft: rgba(16, 185, 129, 0.16); --accent-border: rgba(16, 185, 129, 0.55); --accent-text: #6ee7b7;
+      --accent: #10b981; --accent-hover: #34d399; --accent-soft: rgba(16, 185, 129, 0.14); --accent-border: rgba(16, 185, 129, 0.35); --accent-text: #6ee7b7;
+      --dm-out: rgba(16, 185, 129, 0.22); --dm-out-border: rgba(16, 185, 129, 0.40);
     }
     html[data-theme="violet"] {
-      --accent: #8b5cf6; --accent-hover: #a78bfa; --accent-soft: rgba(139, 92, 246, 0.16); --accent-border: rgba(139, 92, 246, 0.55); --accent-text: #c4b5fd;
+      --accent: #8b5cf6; --accent-hover: #a78bfa; --accent-soft: rgba(139, 92, 246, 0.14); --accent-border: rgba(139, 92, 246, 0.35); --accent-text: #c4b5fd;
+      --dm-out: rgba(139, 92, 246, 0.24); --dm-out-border: rgba(139, 92, 246, 0.42);
     }
     html[data-theme="amber"] {
-      --accent: #f59e0b; --accent-hover: #fbbf24; --accent-soft: rgba(245, 158, 11, 0.16); --accent-border: rgba(245, 158, 11, 0.55); --accent-text: #fcd34d;
+      --accent: #f59e0b; --accent-hover: #fbbf24; --accent-soft: rgba(245, 158, 11, 0.14); --accent-border: rgba(245, 158, 11, 0.35); --accent-text: #fcd34d;
+      --dm-out: rgba(245, 158, 11, 0.22); --dm-out-border: rgba(245, 158, 11, 0.40);
     }
     html[data-theme="frost"] {
-      --bg: #0a1018; --panel: #101924; --panel2: #162230; --line: #243447;
-      --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-soft: rgba(56, 189, 248, 0.16); --accent-border: rgba(56, 189, 248, 0.55); --accent-text: #bae6fd;
+      --bg: #0a1018; --panel: #101924; --panel2: #162230; --line: rgba(125, 211, 252, 0.14);
+      --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-soft: rgba(56, 189, 248, 0.14); --accent-border: rgba(56, 189, 248, 0.35); --accent-text: #bae6fd;
+      --dm-out: rgba(56, 189, 248, 0.22); --dm-out-border: rgba(56, 189, 248, 0.40);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
       background: var(--bg);
       color: #e5e7eb;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
-      padding-bottom: env(safe-area-inset-bottom);
     }
-    .rz-accent-bg { background: var(--accent); color: #fff; }
+    button, input, select, textarea {
+      font-family: inherit;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      border-color: var(--accent-border) !important;
+    }
+    button { cursor: pointer; }
+
+    .rz-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .rz-btn {
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      color: #e2e8f0;
+      border-radius: 10px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .rz-btn:hover { background: rgba(255,255,255,0.06); }
+    .rz-accent-bg {
+      background: var(--accent);
+      color: #fff;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
     .rz-accent-bg:hover { background: var(--accent-hover); }
-    .rz-accent-soft { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
+    .rz-accent-soft {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
+    }
     .rz-accent-text { color: var(--accent-text); }
-    .rz-accent-border { border-color: var(--accent-border); }
-
-    /* Сезонный верхний бар (в стиле WPD онлайн-строки) */
-    .season-strip {
-      background: linear-gradient(90deg, rgba(15,23,42,0.95), var(--accent-soft), rgba(15,23,42,0.95));
-      border-bottom: 1px solid var(--line);
+    .rz-pill-btn {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line-soft);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 4px 10px;
       font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
+      font-weight: 500;
+    }
+    .rz-pill-btn:hover { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-border); }
+
+    /* Сезонная полоска сверху — мягкая */
+    .season-strip {
+      background: linear-gradient(90deg, rgba(19,23,31,0.9), var(--accent-soft), rgba(19,23,31,0.9));
+      border-bottom: 1px solid var(--line-soft);
+      font-size: 12px;
+      color: #cbd5e1;
+      padding: 6px 14px;
+      text-align: center;
     }
 
-    /* Ротируемый баннер в стиле WPD (во всю ширину контейнера под шапкой) */
+    /* Ротируемый баннер */
     .rz-banner-box {
       position: relative;
       overflow: hidden;
-      border-radius: 12px;
+      border-radius: 16px;
       border: 1px solid var(--line);
-      background:
-        repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 24px),
-        repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 24px),
-        var(--panel);
-      min-height: 112px;
+      background: var(--panel);
+      min-height: 116px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .rz-banner-box img {
       width: 100%;
-      max-height: 168px;
+      max-height: 176px;
       object-fit: cover;
       display: block;
     }
 
-    /* Рамки аватарок */
-    .avatar-frame { position: relative; display: inline-flex; border-radius: 9999px; padding: 2px; background: var(--line); }
-    .avatar-frame.frame-none { padding: 0; background: transparent; }
-    .avatar-frame.frame-bronze { background: linear-gradient(135deg, #92400e, #f59e0b, #78350f); box-shadow: 0 0 10px rgba(245, 158, 11, 0.35); }
-    .avatar-frame.frame-neon { background: linear-gradient(135deg, #06b6d4, #3b82f6, #a855f7); box-shadow: 0 0 12px rgba(34, 211, 238, 0.45); }
-    .avatar-frame.frame-gold { background: linear-gradient(135deg, #fde047, #eab308, #ca8a04); box-shadow: 0 0 14px rgba(234, 179, 8, 0.55); }
-    .avatar-frame.frame-season { background: linear-gradient(135deg, #38bdf8, #e0f2fe, #e11d48); box-shadow: 0 0 14px rgba(56, 189, 248, 0.5); }
-    .avatar-frame.frame-admin {
+    /* Рамки аватарок — крупные и выразительные */
+    .avatar-ring {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
       padding: 3px;
-      background: conic-gradient(from 0deg, #e11d48, #f59e0b, #ec4899, #e11d48);
-      box-shadow: 0 0 16px rgba(225, 29, 72, 0.65);
+      background: rgba(148, 163, 184, 0.22);
     }
-    .avatar-frame-tag {
+    .avatar-ring.ring-none { padding: 0; background: transparent; }
+    .avatar-ring.ring-bronze {
+      padding: 4px;
+      background: linear-gradient(135deg, #b45309, #fbbf24, #78350f);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    }
+    .avatar-ring.ring-neon {
+      padding: 4px;
+      background: linear-gradient(135deg, #06b6d4, #6366f1, #ec4899);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.45);
+    }
+    .avatar-ring.ring-gold {
+      padding: 4px;
+      background: linear-gradient(135deg, #fef08a, #f59e0b, #d97706);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.5);
+    }
+    .avatar-ring.ring-season {
+      padding: 4px;
+      background: linear-gradient(135deg, #38bdf8, #a5f3fc, #fb7185);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
+    }
+    .avatar-ring.ring-admin {
+      padding: 4px;
+      background: conic-gradient(from 0deg, #fb7185, #f59e0b, #c084fc, #fb7185);
+      box-shadow: 0 0 24px rgba(225, 29, 72, 0.55);
+    }
+    .avatar-ring-badge {
       position: absolute;
-      bottom: -6px;
+      bottom: -7px;
       left: 50%;
       transform: translateX(-50%);
+      padding: 1px 7px;
+      border-radius: 999px;
       font-size: 9px;
       font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 999px;
+      letter-spacing: 0.06em;
       background: #0c0e12;
-      border: 1px solid var(--accent-border);
       color: var(--accent-text);
+      border: 1px solid var(--accent-border);
       white-space: nowrap;
       pointer-events: none;
     }
 
-    /* Защита медиа в закрытых разделах */
-    .protected-media-wrap { position: relative; user-select: none; -webkit-user-select: none; overflow: hidden; }
+    /* Мессенджер ЛС (Telegram / WhatsApp стиль) */
+    .dm-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: 500px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .dm-sidebar {
+      border-right: 1px solid var(--line);
+      background: rgba(12, 14, 18, 0.45);
+      overflow-y: auto;
+    }
+    .dm-chat-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line-soft);
+      text-align: left;
+      color: #e2e8f0;
+    }
+    .dm-chat-item:hover { background: rgba(255,255,255,0.04); }
+    .dm-chat-item.active { background: var(--accent-soft); }
+    .dm-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,0.025), transparent 45%),
+        var(--bg);
+    }
+    .dm-bubble {
+      max-width: 74%;
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .dm-bubble.mine {
+      align-self: flex-end;
+      background: var(--dm-out);
+      border: 1px solid var(--dm-out-border);
+      color: #f8fafc;
+      border-bottom-right-radius: 4px;
+    }
+    .dm-bubble.theirs {
+      align-self: flex-start;
+      background: var(--panel2);
+      border: 1px solid var(--line-soft);
+      color: #e2e8f0;
+      border-bottom-left-radius: 4px;
+    }
+    @media (max-width: 767px) {
+      .dm-layout { grid-template-columns: 1fr; min-height: 540px; }
+      .dm-sidebar { max-height: 150px; border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+
+    /* Защита медиа */
+    .protected-media-wrap { position: relative; user-select: none; overflow: hidden; border-radius: 12px; }
     .protected-media-wrap img { pointer-events: none; -webkit-user-drag: none; }
     .protected-watermark {
       position: absolute; inset: 0; pointer-events: none;
       display: grid; grid-template-columns: repeat(3, 1fr); place-items: center;
-      transform: rotate(-18deg) scale(1.2); opacity: 0.22;
-      font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: #fff;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      transform: rotate(-18deg) scale(1.2); opacity: 0.2;
+      font-size: 13px; font-weight: 700; color: #fff;
     }
 
-    /* Мобильная нижняя навигация */
+    /* Мобильная навигация */
     .mobile-nav {
       display: none;
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      z-index: 40;
-      background: rgba(19, 23, 31, 0.96);
-      backdrop-filter: blur(10px);
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: rgba(19, 23, 31, 0.94); backdrop-filter: blur(12px);
       border-top: 1px solid var(--line);
       padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     }
     @media (max-width: 767px) {
-      .mobile-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-      body { padding-bottom: 74px; }
+      .mobile-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+      body { padding-bottom: 76px; }
       .desktop-header-actions { display: none !important; }
     }
 
-    .bg-bg { background-color: var(--bg); }
-    .bg-panel { background-color: var(--panel); }
-    .bg-panel2 { background-color: var(--panel2); }
-    .bg-black { background-color: #000; }
-    .bg-black\/75 { background-color: rgba(0,0,0,0.75); }
-    .border { border: 1px solid var(--line); }
-    .border-line { border-color: var(--line); }
-    .border-b { border-bottom: 1px solid var(--line); }
-    .border-t { border-top: 1px solid var(--line); }
-    .rounded-md { border-radius: 6px; }
-    .rounded-lg { border-radius: 8px; }
-    .rounded-xl { border-radius: 12px; }
-    .rounded-full { border-radius: 9999px; }
     .hidden { display: none !important; }
     .flex { display: flex; }
     .grid { display: grid; }
@@ -184,8 +308,8 @@
     .my-auto { margin-top: auto; margin-bottom: auto; }
     .ml-auto { margin-left: auto; }
     .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-6 { margin-top: 24px; }
-    .mb-1 { margin-bottom: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-6 { margin-bottom: 24px; }
-    .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-6 { padding: 24px; } .p-8 { padding: 32px; }
+    .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-6 { margin-bottom: 24px; }
+    .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-5 { padding: 20px; } .p-6 { padding: 24px; } .p-8 { padding: 32px; }
     .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; }
     .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-1\.5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2\.5 { padding-top: 10px; padding-bottom: 10px; } .py-3 { padding-top: 12px; padding-bottom: 12px; } .py-6 { padding-top: 24px; padding-bottom: 24px; }
     .pt-3 { padding-top: 12px; } .pt-4 { padding-top: 16px; }
@@ -193,195 +317,162 @@
     .space-y-2 > * + * { margin-top: 8px; } .space-y-3 > * + * { margin-top: 12px; } .space-y-4 > * + * { margin-top: 16px; } .space-y-6 > * + * { margin-top: 24px; }
     .w-full { width: 100%; } .max-w-md { max-width: 448px; } .max-w-lg { max-width: 512px; } .max-w-sm { max-width: 384px; } .max-w-7xl { max-width: 1280px; }
     .min-h-screen { min-height: 100vh; }
-    .h-7 { height: 28px; width: 28px; } .h-9 { height: 36px; width: 36px; } .h-11 { height: 44px; width: 44px; } .h-12 { height: 48px; width: 48px; } .h-20 { height: 80px; width: 80px; }
-    .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; } .text-lg { font-size: 18px; } .text-xl { font-size: 20px; }
+    .h-8 { height: 32px; width: 32px; } .h-9 { height: 36px; width: 36px; } .h-11 { height: 44px; width: 44px; } .h-14 { height: 56px; width: 56px; } .h-24 { height: 96px; width: 96px; }
+    .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; } .text-xl { font-size: 20px; }
     .font-semibold { font-weight: 600; } .font-bold { font-weight: 700; } .font-black { font-weight: 900; }
     .text-white { color: #fff; } .text-gray-100 { color: #f3f4f6; } .text-gray-200 { color: #e5e7eb; } .text-gray-300 { color: #d1d5db; } .text-gray-400 { color: #9ca3af; } .text-gray-500 { color: #6b7280; } .text-emerald-400 { color: #34d399; }
     .whitespace-pre-line { white-space: pre-line; } .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .object-cover { object-fit: cover; }
-    .outline-none { outline: none; }
-    button, input, select, textarea { font-family: inherit; }
-    button { cursor: pointer; }
+    .input-soft { width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 9px 12px; font-size: 13.5px; color: #f1f5f9; }
     @media (min-width: 640px) { .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     @media (min-width: 768px) { .md\:w-96 { width: 384px; } }
     @media (min-width: 1024px) { .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); } .lg\:col-span-4 { grid-column: span 4 / span 4; } .lg\:col-span-8 { grid-column: span 8 / span 8; } }
   </style>
 </head>
 <body>
-  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-lg border bg-panel2 px-4 py-3 text-sm text-gray-100"></div>
-
-  <!-- Сезонная верхняя полоса -->
-  <div id="season-strip" class="season-strip hidden px-4 py-1.5 text-center text-gray-100"></div>
+  <div id="toast" class="rz-card fixed bottom-4 right-4 z-50 hidden max-w-sm px-4 py-3 text-sm text-gray-100"></div>
+  <div id="season-strip" class="season-strip hidden"></div>
 
   <!-- Экран бана -->
   <section id="ban-screen" class="hidden min-h-screen items-center justify-center p-6">
-    <div class="w-full max-w-md rounded-xl border bg-panel p-8 text-center">
+    <div class="rz-card w-full max-w-md p-8 text-center">
       <h1 class="text-xl font-bold text-white">Доступ заблокирован</h1>
-      <p class="mt-2 text-sm text-gray-400">Ваш аккаунт в <strong class="text-gray-200">Room Zero</strong> заблокирован администратором.</p>
-      <button id="ban-logout-btn" type="button" class="rz-accent-bg mt-6 w-full rounded-lg px-4 py-2.5 text-sm font-semibold">Выйти</button>
+      <p class="mt-2 text-sm text-gray-400">Ваш аккаунт в Room Zero заблокирован администратором.</p>
+      <button id="ban-logout-btn" type="button" class="rz-accent-bg mt-6 w-full px-4 py-2.5 text-sm font-semibold">Выйти</button>
     </div>
   </section>
 
   <!-- Экран входа -->
   <section id="auth-screen" class="hidden min-h-screen items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-xl border bg-panel p-6">
+    <div class="rz-card w-full max-w-md p-6">
       <div class="mb-6 flex items-center gap-3">
-        <div class="rz-accent-bg flex h-11 w-11 items-center justify-center rounded-lg text-base font-black">RZ</div>
+        <div class="rz-accent-bg flex h-11 w-11 items-center justify-center text-base font-black">RZ</div>
         <div>
           <h1 class="text-lg font-bold text-white">Room Zero</h1>
           <p class="text-xs text-gray-400">Закрытый школьный форум</p>
         </div>
       </div>
-      <div class="mb-5 grid grid-cols-2 rounded-lg bg-bg p-1 text-sm">
-        <button id="tab-login" type="button" class="rounded-md bg-panel2 py-2 font-semibold text-white">Вход</button>
-        <button id="tab-register" type="button" class="rounded-md py-2 font-semibold text-gray-400">Регистрация</button>
+      <div class="mb-5 grid grid-cols-2 rounded-lg p-1 text-sm" style="background:var(--bg);">
+        <button id="tab-login" type="button" class="rz-btn py-2 font-semibold text-white">Вход</button>
+        <button id="tab-register" type="button" class="py-2 font-semibold text-gray-400" style="background:transparent;border:0;">Регистрация</button>
       </div>
       <form id="auth-form" class="space-y-4">
-        <div id="register-fields" class="hidden space-y-4">
-          <div>
-            <label class="mb-1 block text-xs text-gray-300">Ник (2–32 символа)</label>
-            <input id="auth-username" type="text" minlength="2" maxlength="32" class="w-full rounded-lg border bg-bg px-3 py-2.5 text-sm text-white outline-none" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-gray-300">URL аватарки (необязательно)</label>
-            <input id="auth-avatar" type="url" class="w-full rounded-lg border bg-bg px-3 py-2.5 text-sm text-white outline-none" />
-          </div>
+        <div id="register-fields" class="hidden space-y-3">
+          <input id="auth-username" type="text" minlength="2" maxlength="32" placeholder="Ник (2–32 символа)" class="input-soft" />
+          <input id="auth-avatar" type="url" placeholder="URL аватарки (необязательно)" class="input-soft" />
         </div>
-        <div>
-          <label class="mb-1 block text-xs text-gray-300">Email</label>
-          <input id="auth-email" type="email" required class="w-full rounded-lg border bg-bg px-3 py-2.5 text-sm text-white outline-none" />
-        </div>
-        <div>
-          <label class="mb-1 block text-xs text-gray-300">Пароль</label>
-          <input id="auth-password" type="password" required minlength="6" class="w-full rounded-lg border bg-bg px-3 py-2.5 text-sm text-white outline-none" />
-        </div>
-        <button id="auth-submit" type="submit" class="rz-accent-bg w-full rounded-lg py-2.5 text-sm font-semibold">Войти</button>
+        <input id="auth-email" type="email" required placeholder="Email" class="input-soft" />
+        <input id="auth-password" type="password" required minlength="6" placeholder="Пароль" class="input-soft" />
+        <button id="auth-submit" type="submit" class="rz-accent-bg w-full py-2.5 text-sm font-semibold">Войти</button>
       </form>
     </div>
   </section>
 
   <!-- Основной интерфейс -->
   <div id="app-shell" class="hidden min-h-screen">
-    <header class="sticky top-0 z-30 border-b bg-panel">
+    <header class="sticky top-0 z-30" style="background:rgba(19,23,31,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <button id="logo-home-btn" type="button" class="flex items-center gap-2.5 text-left">
-          <span class="rz-accent-bg flex h-9 w-9 items-center justify-center rounded-lg text-sm font-black">RZ</span>
-          <div>
-            <div class="text-sm font-bold text-white">Room Zero</div>
-            <div id="season-badge-sub" class="text-xs text-gray-400">Dark board</div>
-          </div>
+        <button id="logo-home-btn" type="button" class="flex items-center gap-2.5 text-left" style="background:transparent;border:0;padding:0;">
+          <span class="rz-accent-bg flex h-9 w-9 items-center justify-center text-sm font-black">RZ</span>
+          <span class="text-base font-bold text-white">Room Zero</span>
         </button>
 
         <div class="w-full md:w-96">
-          <input id="search-input" type="search" placeholder="Поиск по заголовкам и текстам..." class="w-full rounded-lg border bg-bg px-3.5 py-2 text-sm text-white outline-none" />
+          <input id="search-input" type="search" placeholder="Поиск по заголовкам и текстам..." class="input-soft" />
         </div>
 
         <div class="desktop-header-actions flex flex-wrap items-center gap-2">
-          <button id="btn-new-thread" type="button" class="rz-accent-bg rounded-lg px-3.5 py-2 text-xs font-semibold">+ Новый пост</button>
-          <button id="btn-my-profile" type="button" class="rounded-lg border bg-panel2 px-3 py-2 text-xs font-semibold text-gray-200">Профиль</button>
-          <button id="btn-dm" type="button" class="rounded-lg border bg-panel2 px-3 py-2 text-xs font-semibold text-gray-200">ЛС</button>
-          <button id="btn-admin" type="button" class="rz-accent-soft hidden rounded-lg border px-3 py-2 text-xs font-semibold">Админ-панель</button>
-          <button id="btn-logout" type="button" class="rounded-lg border bg-bg px-3 py-2 text-xs text-gray-400">Выйти</button>
+          <button id="btn-new-thread" type="button" class="rz-accent-bg px-3.5 py-2 text-xs font-semibold">+ Новый пост</button>
+          <button id="btn-my-profile" type="button" class="rz-btn px-3 py-2 text-xs font-semibold">Профиль</button>
+          <button id="btn-dm" type="button" class="rz-btn px-3 py-2 text-xs font-semibold">ЛС</button>
+          <button id="btn-admin" type="button" class="rz-accent-soft hidden px-3 py-2 text-xs font-semibold" style="border-radius:10px;">Админ-панель</button>
+          <button id="btn-logout" type="button" class="rz-btn px-3 py-2 text-xs text-gray-400">Выйти</button>
         </div>
       </div>
     </header>
 
-    <!-- Ротируемый баннер под шапкой (как в WPD) -->
+    <!-- Ротируемый баннер -->
     <div class="mx-auto max-w-7xl px-4 pt-4">
       <div id="banner-slot" class="rz-banner-box">
-        <div class="p-4 text-center text-xs text-gray-400">
-          Баннер не задан — администратор может добавить его в <strong class="text-white">Админ-панели</strong>.
-        </div>
+        <div class="p-4 text-center text-xs text-gray-400">Баннер не задан — добавьте его в Админ-панели.</div>
       </div>
     </div>
 
     <main class="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-12">
       <section class="space-y-4 lg:col-span-8">
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-panel px-4 py-3">
+        <div class="rz-card flex flex-wrap items-center justify-between gap-2 px-4 py-3">
           <div>
             <h2 id="feed-title" class="text-base font-bold text-white">Главная лента</h2>
             <p id="feed-subtitle" class="text-xs text-gray-400">Свежие посты из открытых разделов</p>
           </div>
           <div class="flex items-center gap-2">
-            <button id="btn-seasonal-filter" type="button" class="rounded-lg border bg-bg px-3 py-1.5 text-xs text-gray-200">Сезонные темы</button>
-            <button id="btn-back-feed" type="button" class="hidden rounded-lg border bg-bg px-3 py-1.5 text-xs text-gray-200">← К ленте</button>
-            <button id="btn-refresh" type="button" class="rounded-lg border bg-bg px-3 py-1.5 text-xs text-gray-300">Обновить</button>
+            <button id="btn-seasonal-filter" type="button" class="rz-btn px-3 py-1.5 text-xs">Сезонные темы</button>
+            <button id="btn-back-feed" type="button" class="rz-btn hidden px-3 py-1.5 text-xs">← К ленте</button>
+            <button id="btn-refresh" type="button" class="rz-btn px-3 py-1.5 text-xs text-gray-300">Обновить</button>
           </div>
         </div>
 
         <div id="feed-container" class="space-y-3"></div>
         <div id="thread-detail" class="hidden space-y-4"></div>
         <div id="profile-view" class="hidden space-y-4"></div>
-        <div id="dm-panel" class="hidden rounded-xl border bg-panel p-4 space-y-4"></div>
-        <div id="admin-panel" class="hidden rounded-xl border bg-panel p-4 space-y-6"></div>
+        <div id="dm-panel" class="hidden"></div>
+        <div id="admin-panel" class="rz-card hidden p-5 space-y-6"></div>
       </section>
 
       <aside class="space-y-4 lg:col-span-4">
-        <div id="profile-card" class="rounded-xl border bg-panel p-4"></div>
+        <div id="profile-card" class="rz-card p-4"></div>
 
-        <!-- Выбор темы оформления -->
-        <div class="rounded-xl border bg-panel p-4">
-          <h3 class="mb-2 text-sm font-bold text-white">Тема оформления</h3>
+        <div class="rz-card p-4">
+          <h3 class="mb-2.5 text-sm font-bold text-white">Тема оформления</h3>
           <div id="theme-picker" class="grid grid-cols-3 gap-2 text-xs"></div>
         </div>
 
-        <!-- Разделы -->
-        <div class="rounded-xl border bg-panel p-4">
+        <div class="rz-card p-4">
           <div class="mb-3 flex items-center justify-between">
             <h3 class="text-sm font-bold text-white">Разделы</h3>
-            <button id="btn-all-feed" type="button" class="rz-accent-text text-xs">Главная</button>
+            <button id="btn-all-feed" type="button" class="rz-pill-btn">Главная</button>
           </div>
           <div id="categories-list" class="space-y-1.5"></div>
         </div>
 
-        <!-- Редактируемый блок мини-правил -->
-        <div class="rounded-xl border bg-panel p-4 text-xs text-gray-400">
+        <div class="rz-card p-4 text-xs text-gray-400">
           <div class="mb-2 flex items-center justify-between">
             <h3 class="text-sm font-bold text-white">Мини-правила Room Zero</h3>
-            <button id="btn-edit-rules" type="button" class="rz-accent-text hidden text-xs">Изменить</button>
+            <button id="btn-edit-rules" type="button" class="rz-pill-btn hidden">Изменить</button>
           </div>
           <ul id="rules-list" class="space-y-1.5" style="padding-left:18px;list-style:disc;"></ul>
           <div id="rules-editor" class="hidden mt-3 space-y-2">
-            <textarea id="rules-textarea" rows="5" class="w-full rounded-lg border bg-bg p-2 text-xs text-white"></textarea>
+            <textarea id="rules-textarea" rows="5" class="input-soft"></textarea>
             <div class="flex justify-end gap-2">
-              <button id="btn-cancel-rules" type="button" class="rounded border bg-bg px-2.5 py-1 text-xs text-gray-300">Отмена</button>
-              <button id="btn-save-rules" type="button" class="rz-accent-bg rounded px-2.5 py-1 text-xs font-semibold">Сохранить</button>
+              <button id="btn-cancel-rules" type="button" class="rz-btn px-3 py-1 text-xs">Отмена</button>
+              <button id="btn-save-rules" type="button" class="rz-accent-bg px-3 py-1 text-xs font-semibold">Сохранить</button>
             </div>
           </div>
         </div>
       </aside>
     </main>
 
-    <!-- Мобильная нижняя панель -->
     <nav class="mobile-nav">
-      <button id="m-feed" type="button" class="rounded-lg bg-bg py-2 text-xs font-semibold text-white">Лента</button>
-      <button id="m-new" type="button" class="rz-accent-bg rounded-lg py-2 text-xs font-semibold">+ Пост</button>
-      <button id="m-dm" type="button" class="rounded-lg bg-bg py-2 text-xs font-semibold text-gray-200">ЛС</button>
-      <button id="m-profile" type="button" class="rounded-lg bg-bg py-2 text-xs font-semibold text-gray-200">Профиль</button>
-      <button id="m-admin" type="button" class="hidden rounded-lg bg-bg py-2 text-xs font-semibold text-white">Админ</button>
+      <button id="m-feed" type="button" class="rz-btn py-2 text-xs font-semibold">Лента</button>
+      <button id="m-new" type="button" class="rz-accent-bg py-2 text-xs font-semibold">+ Пост</button>
+      <button id="m-dm" type="button" class="rz-btn py-2 text-xs font-semibold">ЛС</button>
+      <button id="m-profile" type="button" class="rz-btn py-2 text-xs font-semibold">Профиль</button>
+      <button id="m-admin" type="button" class="rz-btn hidden py-2 text-xs font-semibold">Админ</button>
     </nav>
   </div>
 
-  <!-- Модалка создания поста -->
-  <div id="thread-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 overflow-y-auto">
-    <div class="w-full max-w-lg rounded-xl border bg-panel p-6 my-auto">
+  <!-- Модалка поста -->
+  <div id="thread-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 overflow-y-auto" style="background:rgba(0,0,0,0.72);">
+    <div class="rz-card w-full max-w-lg p-6 my-auto">
       <div class="mb-4 flex items-center justify-between">
         <h3 class="text-base font-bold text-white">Новый пост</h3>
-        <button id="close-thread-modal" type="button" class="text-gray-400">✕</button>
+        <button id="close-thread-modal" type="button" class="rz-btn px-2.5 py-1 text-xs">✕</button>
       </div>
       <form id="thread-form" class="space-y-3">
-        <div>
-          <label class="mb-1 block text-xs text-gray-300">Раздел</label>
-          <select id="thread-category" required class="w-full rounded-lg border bg-bg px-3 py-2 text-sm text-white"></select>
-        </div>
-        <div>
-          <label class="mb-1 block text-xs text-gray-300">Заголовок</label>
-          <input id="thread-title" type="text" required minlength="3" maxlength="160" class="w-full rounded-lg border bg-bg px-3 py-2 text-sm text-white" />
-        </div>
-        <div class="flex flex-wrap items-center gap-4 rounded-lg border bg-bg p-3 text-xs text-gray-300">
-          <label class="flex items-center gap-2">
-            <input id="thread-seasonal" type="checkbox" /> Сезонная тема
-          </label>
-          <select id="thread-season-tag" class="rounded border bg-panel px-2 py-1 text-xs text-white">
+        <select id="thread-category" required class="input-soft"></select>
+        <input id="thread-title" type="text" required minlength="3" maxlength="160" placeholder="Заголовок" class="input-soft" />
+        <div class="flex flex-wrap items-center gap-4 rounded-lg p-3 text-xs text-gray-300" style="background:var(--bg);border:1px solid var(--line-soft);">
+          <label class="flex items-center gap-2"><input id="thread-seasonal" type="checkbox" /> Сезонная тема</label>
+          <select id="thread-season-tag" class="input-soft" style="width:auto;padding:5px 10px;">
             <option value="new_year">Новый год</option>
             <option value="easter">Пасха</option>
             <option value="september_1">1 сентября</option>
@@ -389,51 +480,48 @@
             <option value="summer">Лето</option>
           </select>
         </div>
-        <div class="rounded-lg border bg-bg p-3 space-y-2">
+        <div class="rounded-lg p-3 space-y-2" style="background:var(--bg);border:1px solid var(--line-soft);">
           <label class="block text-xs text-gray-300">Фото или видео с устройства</label>
           <input id="thread-media-file" type="file" accept="image/*,video/*" class="w-full text-xs text-gray-300" />
         </div>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <input id="thread-image" type="url" placeholder="URL фото" class="w-full rounded-lg border bg-bg px-3 py-2 text-xs text-white" />
-          <input id="thread-video" type="url" placeholder="URL видео" class="w-full rounded-lg border bg-bg px-3 py-2 text-xs text-white" />
+          <input id="thread-image" type="url" placeholder="URL фото" class="input-soft" />
+          <input id="thread-video" type="url" placeholder="URL видео" class="input-soft" />
         </div>
-        <textarea id="thread-body" rows="5" required maxlength="10000" placeholder="Текст поста..." class="w-full rounded-lg border bg-bg px-3 py-2 text-sm text-white"></textarea>
+        <textarea id="thread-body" rows="5" required maxlength="10000" placeholder="Текст поста..." class="input-soft"></textarea>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" id="cancel-thread-modal" class="rounded-lg border px-4 py-2 text-xs text-gray-300">Отмена</button>
-          <button id="thread-submit-btn" type="submit" class="rz-accent-bg rounded-lg px-4 py-2 text-xs font-semibold">Опубликовать</button>
+          <button type="button" id="cancel-thread-modal" class="rz-btn px-4 py-2 text-xs">Отмена</button>
+          <button id="thread-submit-btn" type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Опубликовать</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Модалка редактирования профиля + выбор рамки -->
-  <div id="edit-profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 overflow-y-auto">
-    <div class="w-full max-w-md rounded-xl border bg-panel p-6 my-auto">
+  <!-- Модалка редактирования профиля + живой выбор рамки -->
+  <div id="edit-profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 overflow-y-auto" style="background:rgba(0,0,0,0.72);">
+    <div class="rz-card w-full max-w-md p-6 my-auto">
       <div class="mb-4 flex items-center justify-between">
         <h3 class="text-base font-bold text-white">Редактировать профиль</h3>
-        <button id="close-profile-modal" type="button" class="text-gray-400">✕</button>
+        <button id="close-profile-modal" type="button" class="rz-btn px-2.5 py-1 text-xs">✕</button>
       </div>
       <form id="edit-profile-form" class="space-y-3">
-        <div>
-          <label class="mb-1 block text-xs text-gray-300">Ник</label>
-          <input id="edit-username" type="text" required minlength="2" maxlength="32" class="w-full rounded-lg border bg-bg px-3 py-2 text-sm text-white" />
+        <div class="flex justify-center py-2">
+          <div id="frame-preview-box"></div>
         </div>
+        <input id="edit-username" type="text" required minlength="2" maxlength="32" placeholder="Ник" class="input-soft" />
+        <textarea id="edit-bio" rows="3" maxlength="300" placeholder="О себе" class="input-soft"></textarea>
         <div>
-          <label class="mb-1 block text-xs text-gray-300">О себе</label>
-          <textarea id="edit-bio" rows="3" maxlength="300" class="w-full rounded-lg border bg-bg px-3 py-2 text-sm text-white"></textarea>
+          <label class="mb-1 block text-xs text-gray-400">Рамка аватарки</label>
+          <select id="edit-active-frame" class="input-soft"></select>
         </div>
-        <div>
-          <label class="mb-1 block text-xs text-gray-300">Рамка аватарки (только открытые)</label>
-          <select id="edit-active-frame" class="w-full rounded-lg border bg-bg px-3 py-2 text-sm text-white"></select>
-        </div>
-        <div class="rounded-lg border bg-bg p-3 space-y-2">
+        <div class="rounded-lg p-3 space-y-2" style="background:var(--bg);border:1px solid var(--line-soft);">
           <label class="block text-xs text-gray-300">Загрузить аватарку</label>
           <input id="edit-avatar-file" type="file" accept="image/*" class="w-full text-xs text-gray-300" />
         </div>
-        <input id="edit-avatar-url" type="url" placeholder="URL аватарки" class="w-full rounded-lg border bg-bg px-3 py-2 text-xs text-white" />
+        <input id="edit-avatar-url" type="url" placeholder="URL аватарки" class="input-soft" />
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" id="cancel-profile-modal" class="rounded-lg border px-4 py-2 text-xs text-gray-300">Отмена</button>
-          <button id="save-profile-btn" type="submit" class="rz-accent-bg rounded-lg px-4 py-2 text-xs font-semibold">Сохранить</button>
+          <button type="button" id="cancel-profile-modal" class="rz-btn px-4 py-2 text-xs">Отмена</button>
+          <button id="save-profile-btn" type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Сохранить</button>
         </div>
       </form>
     </div>
@@ -463,47 +551,35 @@
     };
 
     const state = {
-      session: null,
-      profile: null,
-      profilesMap: new Map(),
-      categories: [],
-      banners: [],
-      badgesByUser: new Map(),
+      session: null, profile: null, profilesMap: new Map(),
+      categories: [], banners: [], badgesByUser: new Map(),
       settings: { rules_json: [], season_override: 'auto' },
-      selectedCategoryId: null,
-      seasonalOnly: false,
-      threads: [],
-      likedThreadIds: new Set(),
-      activeThreadId: null,
-      activeProfileId: null,
-      activeView: 'feed',
-      dmPeerId: null,
-      searchQuery: '',
-      authMode: 'login',
+      selectedCategoryId: null, seasonalOnly: false,
+      threads: [], likedThreadIds: new Set(),
+      activeThreadId: null, activeProfileId: null, activeView: 'feed',
+      dmPeerId: null, dmSearch: '', searchQuery: '', authMode: 'login',
     };
 
     function detectSeason() {
       const ov = state.settings?.season_override;
       if (ov && ov !== 'auto') return ov;
-      const now = new Date();
-      const m = now.getMonth() + 1;
-      const d = now.getDate();
+      const now = new Date(), m = now.getMonth() + 1, d = now.getDate();
       if ((m === 12 && d >= 20) || (m === 1 && d <= 14)) return 'new_year';
-      if (m === 8 && d >= 25 || (m === 9 && d <= 10)) return 'september_1';
+      if ((m === 8 && d >= 25) || (m === 9 && d <= 10)) return 'september_1';
       if (m === 4 || m === 5) return 'easter';
       if (m >= 6 && m <= 8) return 'summer';
       if (m >= 9 && m <= 11) return 'autumn';
       return 'winter';
     }
 
-    const SEASON_META = {
-      new_year: { title: 'Новогодний режим Room Zero • Снег и праздники', tag: 'NEW YEAR' },
-      easter: { title: 'Весенний / Пасхальный режим Room Zero', tag: 'SPRING' },
-      september_1: { title: '1 сентября • Новый учебный сезон в Room Zero', tag: '1 SEP' },
-      winter: { title: 'Зимний режим Room Zero', tag: 'WINTER' },
-      summer: { title: 'Летний режим Room Zero', tag: 'SUMMER' },
-      autumn: { title: 'Осенний режим Room Zero', tag: 'AUTUMN' },
-      none: { title: '', tag: 'STANDARD' },
+    const SEASON_TITLES = {
+      new_year: 'Новогодний режим Room Zero',
+      easter: 'Весенний / Пасхальный режим Room Zero',
+      september_1: '1 сентября • Новый учебный сезон',
+      winter: 'Зимний режим Room Zero',
+      summer: 'Летний режим Room Zero',
+      autumn: 'Осенний режим Room Zero',
+      none: '',
     };
 
     function applyTheme(themeKey) {
@@ -529,25 +605,27 @@
     function toast(msg, isError = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.className = `fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border px-4 py-3 text-sm ${isError ? 'bg-bg text-white rz-accent-border' : 'bg-panel2 text-gray-100'}`;
+      el.className = `rz-card fixed bottom-4 right-4 z-50 max-w-sm px-4 py-3 text-sm ${isError ? 'rz-accent-soft' : 'text-gray-100'}`;
       el.classList.remove('hidden');
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.add('hidden'), 3800);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 3600);
     }
 
-    function renderFramedAvatar(profile, sizeClass = 'h-12 w-12', showTag = false) {
-      const frame = profile?.is_admin ? 'admin' : (profile?.active_frame || 'none');
-      const tag = profile?.is_admin ? '<span class="avatar-frame-tag">ADMIN</span>' : (showTag && frame !== 'none' ? `<span class="avatar-frame-tag">${esc(frame.toUpperCase())}</span>` : '');
-      return `<span class="avatar-frame frame-${esc(frame)}"><img src="${esc(avatarOf(profile))}" alt="" class="${sizeClass} rounded-full object-cover bg-bg" />${tag}</span>`;
+    function renderFramedAvatar(profile, px = 48, frameOverride = null, showBadge = true) {
+      const frame = frameOverride ?? (profile?.is_admin ? 'admin' : (profile?.active_frame || 'none'));
+      const badge = showBadge && (profile?.is_admin || (frame && frame !== 'none'))
+        ? `<span class="avatar-ring-badge">${profile?.is_admin ? 'ADMIN' : esc(String(frame).toUpperCase())}</span>`
+        : '';
+      return `<span class="avatar-ring ring-${esc(frame)}" style="width:${px + 8}px;height:${px + 8}px;"><img src="${esc(avatarOf(profile))}" alt="" style="width:${px}px;height:${px}px;border-radius:9999px;object-fit:cover;background:var(--bg);" />${badge}</span>`;
     }
 
     function renderAuthorBadge(profile, clickable = true) {
       const name = esc(profile?.username || 'unknown');
       const badge = profile?.is_admin ? ' <span class="rz-accent-text" title="Администратор">✔</span>' : '';
       if (clickable && profile?.id) {
-        return `<button type="button" data-open-profile="${esc(profile.id)}" class="font-semibold text-gray-100" style="background:none;border:0;padding:0;">${name}${badge}</button>`;
+        return `<button type="button" data-open-profile="${esc(profile.id)}" style="background:transparent;border:0;padding:0;font-weight:600;color:#f1f5f9;">${name}${badge}</button>`;
       }
-      return `<span class="font-semibold text-gray-100">${name}${badge}</span>`;
+      return `<span style="font-weight:600;color:#f1f5f9;">${name}${badge}</span>`;
     }
 
     function renderBanner() {
@@ -556,37 +634,26 @@
       const pool = (state.banners || []).filter((b) => b.is_active !== false && (b.season_tag === 'all' || b.season_tag === season));
       const list = pool.length ? pool : (state.banners || []).filter((b) => b.is_active !== false);
       if (!list.length) {
-        slot.innerHTML = `<div class="p-4 text-center text-xs text-gray-400">Баннер не задан — добавьте его в <strong class="text-white">Админ-панели</strong>.</div>`;
+        slot.innerHTML = `<div class="p-4 text-center text-xs text-gray-400">Баннер не задан — добавьте его в Админ-панели.</div>`;
         return;
       }
       const pick = list[Math.floor(Math.random() * list.length)];
       const safeImg = safeUrl(pick.image_url);
       const safeLink = safeUrl(pick.link_url);
-      const imgHtml = safeImg
-        ? `<img src="${esc(safeImg)}" alt="${esc(pick.title || 'Banner')}" />`
-        : `<div class="p-4 text-sm font-bold text-white">${esc(pick.title || 'Room Zero')}</div>`;
-      slot.innerHTML = safeLink
-        ? `<a href="${esc(safeLink)}" target="_blank" rel="noopener noreferrer" class="w-full block">${imgHtml}</a>`
-        : imgHtml;
+      const imgHtml = safeImg ? `<img src="${esc(safeImg)}" alt="${esc(pick.title || 'Banner')}" />` : `<div class="p-4 text-sm font-bold text-white">${esc(pick.title || 'Room Zero')}</div>`;
+      slot.innerHTML = safeLink ? `<a href="${esc(safeLink)}" target="_blank" rel="noopener noreferrer" style="width:100%;display:block;">${imgHtml}</a>` : imgHtml;
     }
 
     function renderSeasonUi() {
-      const season = detectSeason();
-      const meta = SEASON_META[season] || SEASON_META.none;
+      const title = SEASON_TITLES[detectSeason()] || '';
       const strip = document.getElementById('season-strip');
-      if (meta.title) {
-        strip.textContent = meta.title;
-        strip.classList.remove('hidden');
-      } else {
-        strip.classList.add('hidden');
-      }
-      document.getElementById('season-badge-sub').textContent = `Dark board • ${meta.tag}`;
+      strip.textContent = title;
+      strip.classList.toggle('hidden', !title);
     }
 
     function renderRules() {
       const rules = Array.isArray(state.settings?.rules_json) && state.settings.rules_json.length
-        ? state.settings.rules_json
-        : ['Соблюдайте правила сообщества.'];
+        ? state.settings.rules_json : ['Соблюдайте правила сообщества.'];
       document.getElementById('rules-list').innerHTML = rules.map((r) => `<li>${esc(r)}</li>`).join('');
       document.getElementById('btn-edit-rules').classList.toggle('hidden', !state.profile?.is_admin);
     }
@@ -595,19 +662,15 @@
       const current = document.documentElement.getAttribute('data-theme') || 'crimson';
       const wrap = document.getElementById('theme-picker');
       wrap.innerHTML = THEMES.map((t) => `
-        <button type="button" data-theme="${t.key}" class="flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left ${
-          current === t.key ? 'rz-accent-soft text-white font-semibold' : 'bg-bg text-gray-300'
-        }">
-          <span style="width:10px;height:10px;border-radius:999px;background:${t.color};display:inline-block;"></span>
+        <button type="button" data-theme="${t.key}" class="flex items-center gap-1.5 px-2.5 py-1.5 text-left ${current === t.key ? 'rz-accent-soft font-semibold' : 'rz-btn'}" style="border-radius:10px;">
+          <span style="width:9px;height:9px;border-radius:999px;background:${t.color};display:inline-block;"></span>
           <span>${t.label}</span>
         </button>
       `).join('');
       wrap.querySelectorAll('[data-theme]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           applyTheme(btn.dataset.theme);
-          if (state.session) {
-            await sb.from('profiles').update({ theme_key: btn.dataset.theme }).eq('id', state.session.user.id);
-          }
+          if (state.session) await sb.from('profiles').update({ theme_key: btn.dataset.theme }).eq('id', state.session.user.id);
         });
       });
     }
@@ -621,31 +684,24 @@
     }
 
     function renderMediaBlock(imageUrl, videoUrl, isRestricted) {
-      const imgSafe = safeUrl(imageUrl);
-      const vidSafe = safeUrl(videoUrl);
+      const imgSafe = safeUrl(imageUrl), vidSafe = safeUrl(videoUrl);
       const wm = esc(state.profile?.username || 'Room Zero');
       const cells = Array.from({ length: 9 }, () => `<div>${wm}</div>`).join('');
       let html = '';
       if (imgSafe) {
-        if (!isRestricted) {
-          html += `<img src="${esc(imgSafe)}" alt="" loading="lazy" class="mt-3 w-full rounded-lg border object-cover bg-bg" style="max-height:440px;" />`;
-        } else {
-          html += `<div class="protected-media-wrap mt-3 rounded-lg border bg-bg" oncontextmenu="return false;"><img src="${esc(imgSafe)}" alt="" loading="lazy" draggable="false" class="w-full object-cover" style="max-height:440px;" /><div class="protected-watermark">${cells}</div></div>`;
-        }
+        html += !isRestricted
+          ? `<img src="${esc(imgSafe)}" alt="" loading="lazy" class="mt-3 w-full object-cover" style="max-height:440px;border-radius:12px;background:var(--bg);" />`
+          : `<div class="protected-media-wrap mt-3" oncontextmenu="return false;"><img src="${esc(imgSafe)}" alt="" loading="lazy" draggable="false" class="w-full object-cover" style="max-height:440px;" /><div class="protected-watermark">${cells}</div></div>`;
       }
       if (vidSafe) {
-        html += `<video src="${esc(vidSafe)}" controls playsinline preload="metadata" class="mt-3 w-full rounded-lg border bg-black" style="max-height:440px;"></video>`;
+        html += `<video src="${esc(vidSafe)}" controls playsinline preload="metadata" class="mt-3 w-full" style="max-height:440px;border-radius:12px;background:#000;"></video>`;
       }
       return html;
     }
 
     function bindProfileLinks(container) {
       container.querySelectorAll('[data-open-profile]').forEach((el) => {
-        el.addEventListener('click', async () => {
-          state.activeProfileId = el.dataset.openProfile;
-          state.activeView = 'profile';
-          await renderActiveView();
-        });
+        el.addEventListener('click', async () => { state.activeProfileId = el.dataset.openProfile; state.activeView = 'profile'; await renderActiveView(); });
       });
     }
 
@@ -667,7 +723,6 @@
         sb.from('site_settings').select('*').eq('id', 1).maybeSingle(),
         sb.from('user_badges').select('*'),
       ]);
-
       if (profilesRes.error) throw profilesRes.error;
       if (catsRes.error) throw catsRes.error;
       if (threadsRes.error) throw threadsRes.error;
@@ -690,8 +745,7 @@
         state.badgesByUser.set(b.user_id, arr);
       }
 
-      const savedTheme = state.profile?.theme_key || localStorage.getItem('rz_theme') || 'crimson';
-      applyTheme(savedTheme);
+      applyTheme(state.profile?.theme_key || localStorage.getItem('rz_theme') || 'crimson');
       renderSeasonUi();
       renderBanner();
       renderRules();
@@ -710,22 +764,31 @@
       const p = state.profile;
       const el = document.getElementById('profile-card');
       el.innerHTML = `
-        <div class="flex items-center gap-3">
-          <button type="button" data-open-profile="${esc(p?.id)}" style="background:none;border:0;padding:0;">${renderFramedAvatar(p, 'h-12 w-12', false)}</button>
+        <div class="flex items-center gap-3.5">
+          <button type="button" data-open-profile="${esc(p?.id)}" style="background:transparent;border:0;padding:0;">${renderFramedAvatar(p, 54)}</button>
           <div class="min-w-0 flex-1">
             <div class="truncate text-sm">${renderAuthorBadge(p)}</div>
             <div class="text-xs text-gray-400">${p?.is_admin ? 'Администратор' : 'Участник'}</div>
           </div>
         </div>
-        ${p?.bio ? `<p class="mt-2.5 text-xs text-gray-300 whitespace-pre-line">${esc(p.bio)}</p>` : ''}
-        <div class="mt-3 grid grid-cols-2 gap-2">
-          <button id="card-open-profile" type="button" class="rounded-lg border bg-bg px-3 py-1.5 text-xs text-gray-200">Мой профиль</button>
-          <button id="card-edit-profile" type="button" class="rz-accent-bg rounded-lg px-3 py-1.5 text-xs font-semibold">Редактировать</button>
-        </div>
-      `;
+        ${p?.bio ? `<p class="mt-3 text-xs text-gray-300 whitespace-pre-line">${esc(p.bio)}</p>` : ''}
+        <div class="mt-3.5 grid grid-cols-2 gap-2">
+          <button id="card-open-profile" type="button" class="rz-btn px-3 py-1.5 text-xs">Мой профиль</button>
+          <button id="card-edit-profile" type="button" class="rz-accent-bg px-3 py-1.5 text-xs font-semibold">Редактировать</button>
+        </div>`;
       bindProfileLinks(el);
       document.getElementById('card-open-profile').addEventListener('click', async () => { state.activeProfileId = state.session.user.id; state.activeView = 'profile'; await renderActiveView(); });
       document.getElementById('card-edit-profile').addEventListener('click', openEditProfileModal);
+    }
+
+    function renderFramePreview(frameCode) {
+      const p = state.profile || {};
+      const label = FRAME_LABELS[frameCode] || frameCode;
+      document.getElementById('frame-preview-box').innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          ${renderFramedAvatar(p, 84, p.is_admin ? 'admin' : frameCode)}
+          <span class="text-xs text-gray-400">${esc(p.is_admin ? FRAME_LABELS.admin : label)}</span>
+        </div>`;
     }
 
     function openEditProfileModal() {
@@ -739,6 +802,8 @@
       if (p.is_admin) unlocked.add('admin');
       const sel = document.getElementById('edit-active-frame');
       sel.innerHTML = Array.from(unlocked).map((f) => `<option value="${esc(f)}" ${p.active_frame === f ? 'selected' : ''}>${esc(FRAME_LABELS[f] || f)}</option>`).join('');
+      sel.onchange = () => renderFramePreview(sel.value);
+      renderFramePreview(p.active_frame || 'none');
       const m = document.getElementById('edit-profile-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
@@ -752,17 +817,11 @@
       const wrap = document.getElementById('categories-list');
       wrap.innerHTML = state.categories.map((c) => {
         const active = state.activeView === 'feed' && !state.seasonalOnly && String(state.selectedCategoryId) === String(c.id);
-        const lock = c.is_restricted ? '<span class="rz-accent-soft rounded border px-1.5 py-0.5 text-xs">LOCK</span>' : '';
-        return `<button type="button" data-cat-id="${esc(c.id)}" class="flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs ${active ? 'rz-accent-soft text-white' : 'bg-bg text-gray-300'}"><span class="truncate">${esc(catTitle(c))}</span>${lock}</button>`;
+        const lock = c.is_restricted ? '<span class="rz-pill-btn" style="padding:2px 7px;font-size:10px;">LOCK</span>' : '';
+        return `<button type="button" data-cat-id="${esc(c.id)}" class="flex w-full items-center justify-between px-3 py-2 text-left text-xs ${active ? 'rz-accent-soft' : 'rz-btn'}" style="border-radius:10px;"><span class="truncate">${esc(catTitle(c))}</span>${lock}</button>`;
       }).join('');
       wrap.querySelectorAll('[data-cat-id]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          state.selectedCategoryId = btn.dataset.catId;
-          state.seasonalOnly = false;
-          state.activeView = 'feed';
-          renderCategories();
-          await renderActiveView();
-        });
+        btn.addEventListener('click', async () => { state.selectedCategoryId = btn.dataset.catId; state.seasonalOnly = false; state.activeView = 'feed'; renderCategories(); await renderActiveView(); });
       });
     }
 
@@ -791,29 +850,20 @@
     function renderFeed() {
       const catsMap = new Map(state.categories.map((c) => [String(c.id), c]));
       const q = state.searchQuery.trim().toLowerCase();
-
       const list = state.threads.filter((t) => {
         const cat = catsMap.get(String(t.category_id));
-        if (state.seasonalOnly) {
-          if (!t.is_seasonal) return false;
-        } else if (state.selectedCategoryId !== null) {
-          if (String(t.category_id) !== String(state.selectedCategoryId)) return false;
-        } else if (cat?.is_restricted) {
-          return false;
-        }
+        if (state.seasonalOnly) { if (!t.is_seasonal) return false; }
+        else if (state.selectedCategoryId !== null) { if (String(t.category_id) !== String(state.selectedCategoryId)) return false; }
+        else if (cat?.is_restricted) return false;
         if (q && !`${t.title || ''} ${t.body || ''}`.toLowerCase().includes(q)) return false;
         return true;
       });
-
       const currentCat = state.selectedCategoryId !== null ? catsMap.get(String(state.selectedCategoryId)) : null;
       document.getElementById('feed-title').textContent = state.seasonalOnly ? 'Сезонные темы' : (currentCat ? catTitle(currentCat) : 'Главная лента');
       document.getElementById('feed-subtitle').textContent = state.seasonalOnly ? 'Праздничные и сезонные обсуждения' : (currentCat ? (currentCat.description || 'Раздел форума') : 'Свежие посты из открытых разделов');
 
       const container = document.getElementById('feed-container');
-      if (!list.length) {
-        container.innerHTML = `<div class="rounded-xl border bg-panel p-8 text-center text-sm text-gray-400">Постов пока нет.</div>`;
-        return;
-      }
+      if (!list.length) { container.innerHTML = `<div class="rz-card p-8 text-center text-sm text-gray-400">Постов пока нет.</div>`; return; }
 
       container.innerHTML = list.map((t) => {
         const author = state.profilesMap.get(t.author_id);
@@ -821,26 +871,27 @@
         const liked = state.likedThreadIds.has(String(t.id));
         const canDelete = state.profile?.is_admin || t.author_id === state.session.user.id;
         return `
-          <article class="rounded-xl border bg-panel p-4 ${t.is_pinned ? 'rz-accent-border' : ''}">
+          <article class="rz-card p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
-              <div class="flex items-center gap-2">
-                ${t.is_pinned ? '<span class="rz-accent-soft rounded border px-2 py-0.5 font-bold">ЗАКРЕПЛЕНО</span>' : ''}
-                ${t.is_seasonal ? `<span class="rounded border bg-bg px-2 py-0.5 text-gray-200">СЕЗОН: ${esc(t.season_tag || 'event')}</span>` : ''}
-                <button type="button" data-open-profile="${esc(t.author_id)}" style="background:none;border:0;padding:0;">${renderFramedAvatar(author, 'h-7 w-7', false)}</button>
+              <div class="flex items-center gap-2.5">
+                ${t.is_pinned ? '<span class="rz-pill-btn">Закреплено</span>' : ''}
+                ${t.is_seasonal ? `<span class="rz-pill-btn">${esc(t.season_tag || 'Сезон')}</span>` : ''}
+                <button type="button" data-open-profile="${esc(t.author_id)}" style="background:transparent;border:0;padding:0;">${renderFramedAvatar(author, 32, null, false)}</button>
                 ${renderAuthorBadge(author)}
                 <span>•</span>
-                <span class="rounded bg-bg px-2 py-0.5 text-gray-300">${esc(cat ? catTitle(cat) : 'Раздел')}</span>
+                <span>${esc(cat ? catTitle(cat) : 'Раздел')}</span>
               </div>
               <span>${new Date(t.created_at).toLocaleString('ru-RU')}</span>
             </div>
-            <button type="button" data-open-thread="${esc(t.id)}" class="mt-2.5 block text-left text-base font-bold text-white" style="background:none;border:0;padding:0;">${esc(t.title)}</button>
+            <button type="button" data-open-thread="${esc(t.id)}" class="mt-3 block text-left text-base font-bold text-white" style="background:transparent;border:0;padding:0;">${esc(t.title)}</button>
             <p class="mt-1.5 whitespace-pre-line text-sm text-gray-300">${esc(t.body)}</p>
             ${renderMediaBlock(t.image_url, t.video_url, Boolean(cat?.is_restricted))}
-            <div class="mt-3 flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
-              <button type="button" data-like-thread="${esc(t.id)}" class="rounded-lg border px-2.5 py-1 ${liked ? 'rz-accent-soft' : 'bg-bg text-gray-300'}">▲ ${Number(t.likes_count || 0)}</button>
-              <button type="button" data-open-thread="${esc(t.id)}" class="rounded-lg border bg-bg px-2.5 py-1 text-gray-300">Комментарии</button>
-              ${state.profile?.is_admin ? `<button type="button" data-pin-thread="${esc(t.id)}" data-pin-val="${!t.is_pinned}" class="rounded-lg border bg-bg px-2.5 py-1 text-gray-200">${t.is_pinned ? 'Открепить' : 'Закрепить'}</button>` : ''}
-              ${canDelete ? `<button type="button" data-del-thread="${esc(t.id)}" class="rz-accent-soft ml-auto rounded-lg border px-2.5 py-1">Удалить</button>` : ''}
+            <div class="mt-3 flex flex-wrap items-center gap-2 pt-3 text-xs" style="border-top:1px solid var(--line-soft);">
+              <button type="button" data-like-thread="${esc(t.id)}" class="px-3 py-1 ${liked ? 'rz-accent-soft' : 'rz-btn'}" style="border-radius:9px;">▲ ${Number(t.likes_count || 0)}</button>
+              <button type="button" data-open-thread="${esc(t.id)}" class="rz-btn px-3 py-1">Комментарии</button>
+              ${t.author_id !== state.session.user.id ? `<button type="button" data-dm-user="${esc(t.author_id)}" class="rz-btn px-3 py-1">Написать ЛС</button>` : ''}
+              ${state.profile?.is_admin ? `<button type="button" data-pin-thread="${esc(t.id)}" data-pin-val="${!t.is_pinned}" class="rz-btn px-3 py-1">${t.is_pinned ? 'Открепить' : 'Закрепить'}</button>` : ''}
+              ${canDelete ? `<button type="button" data-del-thread="${esc(t.id)}" class="rz-pill-btn ml-auto">Удалить</button>` : ''}
             </div>
           </article>`;
       }).join('');
@@ -848,15 +899,13 @@
       bindProfileLinks(container);
       container.querySelectorAll('[data-open-thread]').forEach((el) => el.addEventListener('click', async () => { state.activeThreadId = el.dataset.openThread; state.activeView = 'thread'; await renderActiveView(); }));
       container.querySelectorAll('[data-like-thread]').forEach((el) => el.addEventListener('click', () => toggleLike(el.dataset.likeThread)));
+      container.querySelectorAll('[data-dm-user]').forEach((el) => el.addEventListener('click', async () => { state.dmPeerId = el.dataset.dmUser; state.activeView = 'dm'; await renderActiveView(); }));
       container.querySelectorAll('[data-pin-thread]').forEach((el) => el.addEventListener('click', () => togglePin(el.dataset.pinThread, el.dataset.pinVal === 'true')));
       container.querySelectorAll('[data-del-thread]').forEach((el) => el.addEventListener('click', () => deleteThread(el.dataset.delThread)));
     }
 
     async function togglePin(threadId, pinVal) {
-      const { error } = await sb.from('threads').update({
-        is_pinned: pinVal,
-        pinned_at: pinVal ? new Date().toISOString() : null,
-      }).eq('id', threadId);
+      const { error } = await sb.from('threads').update({ is_pinned: pinVal, pinned_at: pinVal ? new Date().toISOString() : null }).eq('id', threadId);
       if (error) return toast(error.message, true);
       toast(pinVal ? 'Пост закреплён' : 'Пост откреплён');
       await loadAllData();
@@ -871,25 +920,25 @@
       const userThreads = state.threads.filter((t) => t.author_id === p.id);
       document.getElementById('feed-title').textContent = `Профиль: ${p.username}`;
       wrap.innerHTML = `
-        <div class="rounded-xl border bg-panel p-6">
-          <div class="flex flex-wrap items-center gap-4">
-            ${renderFramedAvatar(p, 'h-20 w-20', true)}
+        <div class="rz-card p-6">
+          <div class="flex flex-wrap items-center gap-5">
+            ${renderFramedAvatar(p, 88)}
             <div class="min-w-0 flex-1">
               <div class="text-xl">${renderAuthorBadge(p, false)}</div>
-              <div class="text-xs text-gray-400">Рамка: ${esc(FRAME_LABELS[p.is_admin ? 'admin' : (p.active_frame || 'none')] || p.active_frame)}</div>
+              <div class="text-xs text-gray-400 mt-1">Рамка: ${esc(FRAME_LABELS[p.is_admin ? 'admin' : (p.active_frame || 'none')] || p.active_frame)}</div>
               ${p.bio ? `<p class="mt-2 whitespace-pre-line text-sm text-gray-200">${esc(p.bio)}</p>` : ''}
             </div>
-            ${p.id === state.session.user.id ? '<button id="pv-edit-btn" type="button" class="rz-accent-bg rounded-lg px-4 py-2 text-xs font-semibold">Редактировать</button>' : ''}
+            ${p.id === state.session.user.id ? '<button id="pv-edit-btn" type="button" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Редактировать</button>' : ''}
           </div>
-          <div class="mt-4 border-t pt-4">
+          <div class="mt-5 pt-4" style="border-top:1px solid var(--line-soft);">
             <div class="text-xs font-bold text-white mb-2">Достижения и рамки</div>
             <div class="flex flex-wrap gap-2">
-              ${badges.length ? badges.map((b) => `<span class="rz-accent-soft rounded-full border px-3 py-1 text-xs">${esc(b.label)}</span>`).join('') : '<span class="text-xs text-gray-500">Пока нет наград</span>'}
+              ${badges.length ? badges.map((b) => `<span class="rz-pill-btn">${esc(b.label)}</span>`).join('') : '<span class="text-xs text-gray-500">Пока нет наград</span>'}
             </div>
           </div>
         </div>
         <div class="space-y-3">
-          ${userThreads.map((t) => `<div class="rounded-xl border bg-panel p-4"><button type="button" data-open-thread="${esc(t.id)}" class="text-base font-bold text-white" style="background:none;border:0;padding:0;">${esc(t.title)}</button><p class="mt-1 text-sm text-gray-300">${esc(t.body)}</p></div>`).join('')}
+          ${userThreads.map((t) => `<div class="rz-card p-4"><button type="button" data-open-thread="${esc(t.id)}" class="text-base font-bold text-white" style="background:transparent;border:0;padding:0;">${esc(t.title)}</button><p class="mt-1 text-sm text-gray-300">${esc(t.body)}</p></div>`).join('')}
         </div>`;
       const editBtn = document.getElementById('pv-edit-btn');
       if (editBtn) editBtn.addEventListener('click', openEditProfileModal);
@@ -928,18 +977,18 @@
       const { data: comments } = await sb.from('posts').select('*').eq('thread_id', t.id).order('created_at', { ascending: true });
       document.getElementById('feed-title').textContent = t.title;
       wrap.innerHTML = `
-        <article class="rounded-xl border bg-panel p-5">
-          <div class="flex items-center gap-2 text-xs text-gray-400">${renderFramedAvatar(author, 'h-7 w-7', false)} ${renderAuthorBadge(author)} • ${new Date(t.created_at).toLocaleString('ru-RU')}</div>
+        <article class="rz-card p-5">
+          <div class="flex items-center gap-2.5 text-xs text-gray-400">${renderFramedAvatar(author, 34, null, false)} ${renderAuthorBadge(author)} • ${new Date(t.created_at).toLocaleString('ru-RU')}</div>
           <h1 class="mt-3 text-xl font-bold text-white">${esc(t.title)}</h1>
           <p class="mt-2 whitespace-pre-line text-sm text-gray-200">${esc(t.body)}</p>
           ${renderMediaBlock(t.image_url, t.video_url, Boolean(cat?.is_restricted))}
         </article>
-        <div class="rounded-xl border bg-panel p-4 space-y-3">
+        <div class="rz-card p-4 space-y-3">
           <h3 class="text-sm font-bold text-white">Комментарии (${(comments || []).length})</h3>
-          ${(comments || []).map((c) => `<div class="rounded-lg border bg-bg p-3 text-sm text-gray-200"><div class="text-xs text-gray-400">${renderAuthorBadge(state.profilesMap.get(c.author_id))}</div><p class="mt-1">${esc(c.body)}</p></div>`).join('')}
+          ${(comments || []).map((c) => `<div class="p-3 text-sm text-gray-200" style="background:var(--bg);border-radius:12px;"><div class="text-xs text-gray-400">${renderAuthorBadge(state.profilesMap.get(c.author_id))}</div><p class="mt-1">${esc(c.body)}</p></div>`).join('')}
           <form id="comment-form" class="flex gap-2">
-            <input id="comment-input" type="text" required placeholder="Комментарий..." class="flex-1 rounded-lg border bg-bg px-3 py-2 text-sm text-white" />
-            <button type="submit" class="rz-accent-bg rounded-lg px-4 py-2 text-xs font-semibold">Отправить</button>
+            <input id="comment-input" type="text" required placeholder="Написать комментарий..." class="input-soft flex-1" />
+            <button type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Отправить</button>
           </form>
         </div>`;
       bindProfileLinks(wrap);
@@ -955,22 +1004,54 @@
 
     async function renderDmPanel() {
       document.getElementById('feed-title').textContent = 'Личные сообщения';
+      document.getElementById('feed-subtitle').textContent = 'Мессенджер Room Zero';
       const panel = document.getElementById('dm-panel');
-      const users = Array.from(state.profilesMap.values()).filter((u) => u.id !== state.session.user.id);
+      const users = Array.from(state.profilesMap.values())
+        .filter((u) => u.id !== state.session.user.id && (!state.dmSearch || u.username.toLowerCase().includes(state.dmSearch.toLowerCase())));
       if (!state.dmPeerId && users.length) state.dmPeerId = users[0].id;
+      const peer = state.profilesMap.get(state.dmPeerId);
+
       const { data: msgs } = state.dmPeerId
         ? await sb.from('messages').select('*').or(`and(sender_id.eq.${state.session.user.id},recipient_id.eq.${state.dmPeerId}),and(sender_id.eq.${state.dmPeerId},recipient_id.eq.${state.session.user.id})`).order('created_at', { ascending: true })
         : { data: [] };
+
       panel.innerHTML = `
-        <select id="dm-peer-select" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white">${users.map((u) => `<option value="${esc(u.id)}" ${u.id === state.dmPeerId ? 'selected' : ''}>${esc(u.username)}</option>`).join('')}</select>
-        <div class="space-y-2 rounded-lg border bg-bg p-3" style="max-height:360px;overflow-y:auto;">
-          ${(msgs || []).map((m) => `<div class="rounded-lg px-3 py-2 text-sm ${m.sender_id === state.session.user.id ? 'rz-accent-bg' : 'bg-panel2 text-gray-100'}">${esc(m.body)}</div>`).join('')}
-        </div>
-        <form id="dm-form" class="flex gap-2">
-          <input id="dm-input" type="text" required placeholder="Сообщение..." class="flex-1 rounded-lg border bg-bg px-3 py-2 text-sm text-white" />
-          <button type="submit" class="rz-accent-bg rounded-lg px-4 py-2 text-xs font-semibold">Отправить</button>
-        </form>`;
-      document.getElementById('dm-peer-select').addEventListener('change', async (e) => { state.dmPeerId = e.target.value; await renderDmPanel(); });
+        <div class="dm-layout">
+          <div class="dm-sidebar">
+            <div class="p-2.5" style="border-bottom:1px solid var(--line-soft);">
+              <input id="dm-search" type="search" value="${esc(state.dmSearch)}" placeholder="Поиск чата..." class="input-soft" style="padding:7px 10px;font-size:12px;" />
+            </div>
+            ${users.map((u) => `
+              <button type="button" data-dm-peer="${esc(u.id)}" class="dm-chat-item ${u.id === state.dmPeerId ? 'active' : ''}">
+                ${renderFramedAvatar(u, 36, null, false)}
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-sm font-semibold">${esc(u.username)}</div>
+                  <div class="text-xs text-gray-500">${u.is_admin ? 'Админ' : 'Участник'}</div>
+                </div>
+              </button>`).join('')}
+          </div>
+          <div class="flex flex-col" style="min-height:460px;">
+            <div class="flex items-center gap-3 px-4 py-3" style="background:var(--panel2);border-bottom:1px solid var(--line-soft);">
+              ${peer ? `${renderFramedAvatar(peer, 34, null, false)}<div><div class="text-sm font-bold text-white">${esc(peer.username)}</div><div class="text-xs text-gray-400">${peer.is_admin ? 'Администратор' : 'Участник'}</div></div>` : '<span class="text-sm text-gray-400">Выберите собеседника</span>'}
+            </div>
+            <div id="dm-messages" class="dm-messages">
+              ${(msgs || []).length ? (msgs || []).map((m) => {
+                const mine = m.sender_id === state.session.user.id;
+                return `<div class="dm-bubble ${mine ? 'mine' : 'theirs'}"><div>${esc(m.body)}</div><div style="font-size:10px;opacity:0.6;text-align:right;margin-top:3px;">${new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</div></div>`;
+              }).join('') : '<div class="text-center text-xs text-gray-500 my-auto">Напишите первое сообщение</div>'}
+            </div>
+            <form id="dm-form" class="flex items-center gap-2 p-3" style="background:var(--panel);border-top:1px solid var(--line-soft);">
+              <input id="dm-input" type="text" required placeholder="Сообщение..." class="input-soft flex-1" />
+              <button type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Отправить</button>
+            </form>
+          </div>
+        </div>`;
+
+      const box = document.getElementById('dm-messages');
+      if (box) box.scrollTop = box.scrollHeight;
+
+      document.getElementById('dm-search').addEventListener('input', async (e) => { state.dmSearch = e.target.value; await renderDmPanel(); });
+      panel.querySelectorAll('[data-dm-peer]').forEach((btn) => btn.addEventListener('click', async () => { state.dmPeerId = btn.dataset.dmPeer; await renderDmPanel(); }));
       document.getElementById('dm-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const body = document.getElementById('dm-input').value.trim();
@@ -986,119 +1067,83 @@
       document.getElementById('feed-title').textContent = 'Админ-панель';
       const panel = document.getElementById('admin-panel');
       const users = Array.from(state.profilesMap.values());
-
       panel.innerHTML = `
         <div class="space-y-3">
           <h3 class="text-sm font-bold text-white">Сезонный режим форума</h3>
           <div class="flex flex-wrap gap-2">
-            <select id="season-override-select" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white">
+            <select id="season-override-select" class="input-soft" style="width:auto;">
               ${['auto','new_year','easter','september_1','winter','summer','autumn','none'].map((k) => `<option value="${k}" ${state.settings.season_override === k ? 'selected' : ''}>${k}</option>`).join('')}
             </select>
-            <button id="save-season-btn" type="button" class="rz-accent-bg rounded-lg px-4 py-2 text-xs font-semibold">Сохранить сезон</button>
+            <button id="save-season-btn" type="button" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Сохранить сезон</button>
           </div>
         </div>
-
-        <div class="space-y-3 border-t pt-4">
-          <h3 class="text-sm font-bold text-white">Добавить ротируемый баннер</h3>
+        <div class="space-y-3 pt-4" style="border-top:1px solid var(--line-soft);">
+          <h3 class="text-sm font-bold text-white">Ротируемые баннеры</h3>
           <form id="banner-form" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
-            <input id="banner-title" type="text" placeholder="Подпись" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white" />
-            <input id="banner-url" type="url" required placeholder="URL картинки баннера" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white" />
-            <select id="banner-season" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white">
-              <option value="all">Все сезоны</option>
-              <option value="new_year">Новый год</option>
-              <option value="easter">Пасха</option>
-              <option value="september_1">1 сентября</option>
+            <input id="banner-title" type="text" placeholder="Подпись" class="input-soft" />
+            <input id="banner-url" type="url" required placeholder="URL баннера" class="input-soft" />
+            <select id="banner-season" class="input-soft">
+              <option value="all">Все сезоны</option><option value="new_year">Новый год</option><option value="easter">Пасха</option><option value="september_1">1 сентября</option>
             </select>
-            <button type="submit" class="rz-accent-bg rounded-lg px-3 py-2 text-xs font-semibold">Добавить</button>
+            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Добавить</button>
           </form>
           <div class="space-y-1.5">
-            ${(state.banners || []).map((b) => `<div class="flex items-center justify-between rounded-lg border bg-bg px-3 py-2 text-xs"><span>${esc(b.title || 'Баннер')} (${esc(b.season_tag)})</span><button type="button" data-del-banner="${b.id}" class="rz-accent-text">Удалить</button></div>`).join('')}
+            ${(state.banners || []).map((b) => `<div class="flex items-center justify-between px-3 py-2 text-xs" style="background:var(--bg);border-radius:10px;"><span>${esc(b.title || 'Баннер')} (${esc(b.season_tag)})</span><button type="button" data-del-banner="${b.id}" class="rz-pill-btn">Удалить</button></div>`).join('')}
           </div>
         </div>
-
-        <div class="space-y-3 border-t pt-4">
-          <h3 class="text-sm font-bold text-white">Выдать рамку / награду участнику</h3>
+        <div class="space-y-3 pt-4" style="border-top:1px solid var(--line-soft);">
+          <h3 class="text-sm font-bold text-white">Выдать рамку участнику</h3>
           <form id="frame-grant-form" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
-            <select id="frame-user" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white">${users.map((u) => `<option value="${esc(u.id)}">${esc(u.username)}</option>`).join('')}</select>
-            <select id="frame-code" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white">
-              <option value="season">Сезонная рамка</option>
-              <option value="gold">Золотая рамка</option>
-              <option value="neon">Неоновая рамка</option>
-              <option value="bronze">Бронзовая рамка</option>
+            <select id="frame-user" class="input-soft">${users.map((u) => `<option value="${esc(u.id)}">${esc(u.username)}</option>`).join('')}</select>
+            <select id="frame-code" class="input-soft">
+              <option value="season">Сезонная</option><option value="gold">Золото</option><option value="neon">Неон</option><option value="bronze">Бронза</option>
             </select>
-            <input id="frame-label" type="text" placeholder="Название награды" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white" />
-            <button type="submit" class="rz-accent-bg rounded-lg px-3 py-2 text-xs font-semibold">Выдать</button>
+            <input id="frame-label" type="text" placeholder="Название награды" class="input-soft" />
+            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Выдать</button>
           </form>
         </div>
-
-        <div class="space-y-2 border-t pt-4">
+        <div class="space-y-2 pt-4" style="border-top:1px solid var(--line-soft);">
           <h3 class="text-sm font-bold text-white">Разделы</h3>
           <form id="cat-create-form" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
-            <input id="cat-title" type="text" required placeholder="Название" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white" />
-            <input id="cat-slug" type="text" required placeholder="slug" class="rounded-lg border bg-bg px-3 py-2 text-sm text-white" />
-            <label class="flex items-center gap-2 rounded-lg border bg-bg px-3 py-2 text-xs text-gray-300"><input id="cat-restricted" type="checkbox" /> LOCK</label>
-            <button type="submit" class="rz-accent-bg rounded-lg px-3 py-2 text-xs font-semibold">Создать</button>
+            <input id="cat-title" type="text" required placeholder="Название" class="input-soft" />
+            <input id="cat-slug" type="text" required placeholder="slug" class="input-soft" />
+            <label class="flex items-center gap-2 px-3 py-2 text-xs text-gray-300" style="background:var(--bg);border-radius:10px;"><input id="cat-restricted" type="checkbox" /> LOCK</label>
+            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Создать</button>
           </form>
-        </div>
-      `;
+        </div>`;
 
       document.getElementById('save-season-btn').addEventListener('click', async () => {
-        const season_override = document.getElementById('season-override-select').value;
-        const { error } = await sb.from('site_settings').update({ season_override, updated_by: state.session.user.id }).eq('id', 1);
+        const { error } = await sb.from('site_settings').update({ season_override: document.getElementById('season-override-select').value, updated_by: state.session.user.id }).eq('id', 1);
         if (error) return toast(error.message, true);
-        toast('Сезон обновлён');
-        await loadAllData();
+        toast('Сезон обновлён'); await loadAllData();
       });
-
       document.getElementById('banner-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const title = document.getElementById('banner-title').value.trim();
-        const image_url = document.getElementById('banner-url').value.trim();
-        const season_tag = document.getElementById('banner-season').value;
-        const { error } = await sb.from('banners').insert({ title, image_url, season_tag, created_by: state.session.user.id });
+        const { error } = await sb.from('banners').insert({ title: document.getElementById('banner-title').value.trim(), image_url: document.getElementById('banner-url').value.trim(), season_tag: document.getElementById('banner-season').value, created_by: state.session.user.id });
         if (error) return toast(error.message, true);
-        toast('Баннер добавлен');
-        await loadAllData();
+        toast('Баннер добавлен'); await loadAllData();
       });
-
-      panel.querySelectorAll('[data-del-banner]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const { error } = await sb.from('banners').delete().eq('id', btn.dataset.delBanner);
-          if (error) return toast(error.message, true);
-          toast('Баннер удалён');
-          await loadAllData();
-        });
-      });
-
+      panel.querySelectorAll('[data-del-banner]').forEach((btn) => btn.addEventListener('click', async () => {
+        const { error } = await sb.from('banners').delete().eq('id', btn.dataset.delBanner);
+        if (error) return toast(error.message, true);
+        toast('Баннер удалён'); await loadAllData();
+      }));
       document.getElementById('frame-grant-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const { error } = await sb.rpc('admin_grant_frame', {
-          target_user_id: document.getElementById('frame-user').value,
-          frame_code: document.getElementById('frame-code').value,
-          badge_label: document.getElementById('frame-label').value.trim() || null,
-        });
+        const { error } = await sb.rpc('admin_grant_frame', { target_user_id: document.getElementById('frame-user').value, frame_code: document.getElementById('frame-code').value, badge_label: document.getElementById('frame-label').value.trim() || null });
         if (error) return toast(error.message, true);
-        toast('Рамка выдана');
-        await loadAllData();
+        toast('Рамка выдана'); await loadAllData();
       });
-
       document.getElementById('cat-create-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const { error } = await sb.from('categories').insert({
-          title: document.getElementById('cat-title').value.trim(),
-          slug: document.getElementById('cat-slug').value.trim().toLowerCase(),
-          is_restricted: document.getElementById('cat-restricted').checked,
-        });
+        const { error } = await sb.from('categories').insert({ title: document.getElementById('cat-title').value.trim(), slug: document.getElementById('cat-slug').value.trim().toLowerCase(), is_restricted: document.getElementById('cat-restricted').checked });
         if (error) return toast(error.message, true);
-        toast('Раздел создан');
-        await loadAllData();
+        toast('Раздел создан'); await loadAllData();
       });
     }
 
-    // Редактирование мини-правил админом
     document.getElementById('btn-edit-rules').addEventListener('click', () => {
-      const rules = Array.isArray(state.settings?.rules_json) ? state.settings.rules_json : [];
-      document.getElementById('rules-textarea').value = rules.join('\n');
+      document.getElementById('rules-textarea').value = (state.settings?.rules_json || []).join('\n');
       document.getElementById('rules-editor').classList.remove('hidden');
     });
     document.getElementById('btn-cancel-rules').addEventListener('click', () => document.getElementById('rules-editor').classList.add('hidden'));
@@ -1107,11 +1152,9 @@
       const { error } = await sb.from('site_settings').update({ rules_json: lines, updated_by: state.session.user.id }).eq('id', 1);
       if (error) return toast(error.message, true);
       document.getElementById('rules-editor').classList.add('hidden');
-      toast('Правила сохранены');
-      await loadAllData();
+      toast('Правила сохранены'); await loadAllData();
     });
 
-    // Авторизация
     function setAuthMode(mode) {
       state.authMode = mode;
       const isReg = mode === 'register';
@@ -1122,21 +1165,17 @@
     document.getElementById('tab-register').addEventListener('click', () => setAuthMode('register'));
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-password').value;
+      const email = document.getElementById('auth-email').value.trim(), password = document.getElementById('auth-password').value;
       if (state.authMode === 'login') {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) return toast(error.message, true);
       } else {
-        const username = document.getElementById('auth-username').value.trim();
-        const avatar_url = document.getElementById('auth-avatar').value.trim();
-        const { error } = await sb.auth.signUp({ email, password, options: { data: { username, avatar_url } } });
+        const { error } = await sb.auth.signUp({ email, password, options: { data: { username: document.getElementById('auth-username').value.trim(), avatar_url: document.getElementById('auth-avatar').value.trim() } } });
         if (error) return toast(error.message, true);
         toast('Аккаунт создан');
       }
     });
 
-    // Навигация (десктоп + мобильная)
     const goFeed = async (seasonal = false) => { state.selectedCategoryId = null; state.seasonalOnly = seasonal; state.activeView = 'feed'; renderCategories(); await renderActiveView(); };
     document.getElementById('logo-home-btn').addEventListener('click', () => goFeed(false));
     document.getElementById('btn-all-feed').addEventListener('click', () => goFeed(false));
@@ -1166,46 +1205,30 @@
 
     document.getElementById('thread-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('thread-submit-btn');
-      btn.disabled = true;
+      const btn = document.getElementById('thread-submit-btn'); btn.disabled = true;
       try {
         let image_url = document.getElementById('thread-image').value.trim() || null;
         let video_url = document.getElementById('thread-video').value.trim() || null;
         const file = document.getElementById('thread-media-file').files?.[0];
-        if (file) {
-          const url = await uploadMediaFile(file, 'threads');
-          if (file.type.startsWith('video/')) video_url = url; else image_url = url;
-        }
+        if (file) { const url = await uploadMediaFile(file, 'threads'); if (file.type.startsWith('video/')) video_url = url; else image_url = url; }
         const is_seasonal = document.getElementById('thread-seasonal').checked;
-        const season_tag = is_seasonal ? document.getElementById('thread-season-tag').value : 'none';
         const { error } = await sb.from('threads').insert({
           category_id: document.getElementById('thread-category').value,
           author_id: state.session.user.id,
           title: document.getElementById('thread-title').value.trim(),
           body: document.getElementById('thread-body').value.trim(),
-          image_url,
-          video_url,
-          is_seasonal,
-          season_tag,
+          image_url, video_url, is_seasonal, season_tag: is_seasonal ? document.getElementById('thread-season-tag').value : 'none',
         });
         if (error) throw error;
-        document.getElementById('thread-form').reset();
-        closeThreadModal();
-        toast('Пост опубликован');
-        await loadAllData();
-      } catch (err) {
-        toast(err.message || 'Ошибка публикации', true);
-      } finally {
-        btn.disabled = false;
-      }
+        document.getElementById('thread-form').reset(); closeThreadModal(); toast('Пост опубликован'); await loadAllData();
+      } catch (err) { toast(err.message || 'Ошибка публикации', true); } finally { btn.disabled = false; }
     });
 
     document.getElementById('close-profile-modal').addEventListener('click', closeEditProfileModal);
     document.getElementById('cancel-profile-modal').addEventListener('click', closeEditProfileModal);
     document.getElementById('edit-profile-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('save-profile-btn');
-      btn.disabled = true;
+      const btn = document.getElementById('save-profile-btn'); btn.disabled = true;
       try {
         let avatar_url = document.getElementById('edit-avatar-url').value.trim() || null;
         const file = document.getElementById('edit-avatar-file').files?.[0];
@@ -1214,18 +1237,11 @@
         const { error } = await sb.from('profiles').update({
           username: document.getElementById('edit-username').value.trim(),
           bio: document.getElementById('edit-bio').value.trim(),
-          avatar_url,
-          active_frame,
+          avatar_url, active_frame,
         }).eq('id', state.session.user.id);
         if (error) throw error;
-        closeEditProfileModal();
-        toast('Профиль обновлён');
-        await loadAllData();
-      } catch (err) {
-        toast(err.message || 'Ошибка сохранения', true);
-      } finally {
-        btn.disabled = false;
-      }
+        closeEditProfileModal(); toast('Профиль обновлён'); await loadAllData();
+      } catch (err) { toast(err.message || 'Ошибка сохранения', true); } finally { btn.disabled = false; }
     });
 
     async function boot() {
@@ -1234,15 +1250,13 @@
       const { data } = await sb.auth.getSession();
       state.session = data.session;
       if (!state.session) { showScreen('auth-screen'); return; }
-      showScreen('app-shell');
-      await loadAllData();
+      showScreen('app-shell'); await loadAllData();
     }
 
     sb.auth.onAuthStateChange(async (_event, session) => {
       state.session = session;
       if (!session) { showScreen('auth-screen'); return; }
-      showScreen('app-shell');
-      await loadAllData();
+      showScreen('app-shell'); await loadAllData();
     });
 
     boot().catch((err) => { showScreen('auth-screen'); toast(err.message || 'Ошибка запуска', true); });
