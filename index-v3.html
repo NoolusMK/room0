@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Room №0 — Закрытый школьный форум</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0c0e12',
+            panel: '#13171f',
+            panel2: '#191e28',
+            line: '#262d3d',
+            accent: '#e11d48',
+            accentSoft: '#3b0d19',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #0c0e12; color: #e5e7eb; }
+    .protected-media-wrap {
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: hidden;
+    }
+    .protected-media-wrap img,
+    .protected-media-wrap video {
+      pointer-events: auto;
+      -webkit-user-drag: none;
+      user-select: none;
+    }
+    .protected-media-wrap.img-locked img {
+      pointer-events: none;
+    }
+    .protected-watermark {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      place-items: center;
+      transform: rotate(-18deg) scale(1.2);
+      opacity: 0.22;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0c0e12; }
+    ::-webkit-scrollbar-thumb { background: #262d3d; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-rose-600/40 selection:text-white">
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-lg border border-line bg-panel2 px-4 py-3 text-sm text-gray-100 shadow-2xl"></div>
+
+  <!-- Экран блокировки -->
+  <section id="ban-screen" class="hidden min-h-screen items-center justify-center p-6">
+    <div class="w-full max-w-md rounded-xl border border-rose-900/60 bg-panel p-8 text-center shadow-2xl">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-950 text-rose-500">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-12.728 12.728M5.636 5.636l12.728 12.728M12 22a10 10 0 100-20 10 10 0 000 20z"/>
+        </svg>
+      </div>
+      <h1 class="text-xl font-bold text-white">Доступ заблокирован</h1>
+      <p class="mt-2 text-sm text-gray-400">Ваш аккаунт в <strong class="text-gray-200">Room №0</strong> заблокирован администратором (<code class="text-rose-400">is_banned = true</code>).</p>
+      <button id="ban-logout-btn" type="button" class="mt-6 w-full rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-500">Выйти</button>
+    </div>
+  </section>
+
+  <!-- Экран авторизации -->
+  <section id="auth-screen" class="hidden min-h-screen items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-xl border border-line bg-panel p-7 shadow-2xl">
+      <div class="mb-6 flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-rose-600 font-black tracking-tight text-white">R№0</div>
+        <div>
+          <h1 class="text-lg font-bold text-white">Room №0</h1>
+          <p class="text-xs text-gray-400">Закрытый школьный форум • Вход по аккаунту</p>
+        </div>
+      </div>
+
+      <div class="mb-5 grid grid-cols-2 rounded-lg bg-bg p-1 text-sm">
+        <button id="tab-login" type="button" class="rounded-md bg-panel2 py-2 font-semibold text-white">Вход</button>
+        <button id="tab-register" type="button" class="rounded-md py-2 font-semibold text-gray-400 hover:text-white">Регистрация</button>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div id="register-fields" class="hidden space-y-4">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-300">Анонимный ник (2–32 символа)</label>
+            <input id="auth-username" type="text" minlength="2" maxlength="32" placeholder="например, shadow_09" class="w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-white outline-none focus:border-rose-500" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-300">URL аватарки (необязательно, можно загрузить позже)</label>
+            <input id="auth-avatar" type="url" placeholder="https://..." class="w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-white outline-none focus:border-rose-500" />
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-300">Email (скрыт от других участников)</label>
+          <input id="auth-email" type="email" required placeholder="student@school.local" class="w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-white outline-none focus:border-rose-500" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-300">Пароль</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" class="w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-sm text-white outline-none focus:border-rose-500" />
+        </div>
+        <button id="auth-submit" type="submit" class="w-full rounded-lg bg-rose-600 py-2.5 text-sm font-semibold text-white hover:bg-rose-500">Войти</button>
+      </form>
+      <p class="mt-4 text-[11px] leading-relaxed text-gray-500">Запрещены деанон, публикация персональных данных и противоправный контент (РФ/США).</p>
+    </div>
+  </section>
+
+  <!-- Основной интерфейс -->
+  <div id="app-shell" class="hidden min-h-screen">
+    <header class="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div class="flex items-center gap-3">
+          <button id="logo-home-btn" type="button" class="flex items-center gap-2.5 text-left">
+            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-600 text-sm font-black text-white">R№0</span>
+            <div>
+              <div class="text-sm font-bold leading-none text-white">Room №0</div>
+              <div class="mt-0.5 text-[11px] text-gray-400">WPD-style dark board</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="order-3 w-full md:order-2 md:w-96">
+          <input id="search-input" type="search" placeholder="Поиск по заголовкам и текстам постов..." class="w-full rounded-lg border border-line bg-bg px-3.5 py-2 text-sm text-white placeholder-gray-500 outline-none focus:border-rose-500" />
+        </div>
+
+        <div class="order-2 flex flex-wrap items-center gap-2 md:order-3">
+          <button id="btn-new-thread" type="button" class="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-500">+ Новый пост</button>
+          <button id="btn-my-profile" type="button" class="rounded-lg border border-line bg-panel2 px-3 py-2 text-xs font-semibold text-gray-200 hover:border-gray-500">Профиль</button>
+          <button id="btn-dm" type="button" class="rounded-lg border border-line bg-panel2 px-3 py-2 text-xs font-semibold text-gray-200 hover:border-gray-500">ЛС</button>
+          <button id="btn-admin" type="button" class="hidden rounded-lg border border-rose-700/70 bg-rose-950/60 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-900/60">Админ-панель</button>
+          <button id="btn-logout" type="button" class="rounded-lg border border-line bg-bg px-3 py-2 text-xs text-gray-400 hover:text-white">Выйти</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-12">
+      <section class="space-y-4 lg:col-span-8">
+        <div id="feed-header" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 py-3">
+          <div>
+            <h2 id="feed-title" class="text-base font-bold text-white">Главная лента</h2>
+            <p id="feed-subtitle" class="text-xs text-gray-400">Свежие посты из открытых разделов</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-back-feed" type="button" class="hidden rounded-lg border border-line bg-bg px-3 py-1.5 text-xs text-gray-200 hover:border-gray-500">← К ленте</button>
+            <button id="btn-refresh" type="button" class="rounded-lg border border-line bg-bg px-3 py-1.5 text-xs text-gray-300 hover:text-white">Обновить</button>
+          </div>
+        </div>
+
+        <div id="feed-container" class="space-y-3"></div>
+        <div id="thread-detail" class="hidden space-y-4"></div>
+        <div id="profile-view" class="hidden space-y-4"></div>
+        <div id="dm-panel" class="hidden rounded-xl border border-line bg-panel p-4 space-y-4"></div>
+        <div id="admin-panel" class="hidden rounded-xl border border-line bg-panel p-4 space-y-6"></div>
+      </section>
+
+      <aside class="space-y-4 lg:col-span-4">
+        <div id="profile-card" class="rounded-xl border border-line bg-panel p-4"></div>
+
+        <div class="rounded-xl border border-line bg-panel p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Разделы</h3>
+            <button id="btn-all-feed" type="button" class="text-xs text-rose-400 hover:underline">Главная</button>
+          </div>
+          <div id="categories-list" class="space-y-1.5"></div>
+        </div>
+
+        <div class="rounded-xl border border-line bg-panel p-4 text-xs text-gray-400">
+          <h3 class="mb-2 text-sm font-bold text-white">Мини-правила Room №0</h3>
+          <ul class="list-disc space-y-1.5 pl-4">
+            <li>Никакого деанона, номеров, адресов и личных фото третьих лиц.</li>
+            <li>Запрещён противоправный контент по законам РФ и США.</li>
+            <li>Закрытые разделы не попадают в общую ленту и помечены водяным знаком.</li>
+            <li>Решения администрации обязательны к исполнению.</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Модалка создания поста -->
+  <div id="thread-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-xl border border-line bg-panel p-6 shadow-2xl my-auto">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Новый пост</h3>
+        <button id="close-thread-modal" type="button" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <form id="thread-form" class="space-y-3">
+        <div>
+          <label class="mb-1 block text-xs text-gray-300">Раздел</label>
+          <select id="thread-category" required class="w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white"></select>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs text-gray-300">Заголовок</label>
+          <input id="thread-title" type="text" required minlength="3" maxlength="160" class="w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white" />
+        </div>
+        <div class="rounded-lg border border-line bg-bg/70 p-3 space-y-2">
+          <label class="block text-xs font-medium text-gray-300">Загрузить фото или видео с устройства</label>
+          <input id="thread-media-file" type="file" accept="image/*,video/*" class="w-full text-xs text-gray-300 file:mr-3 file:rounded-md file:border-0 file:bg-rose-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-rose-500" />
+          <p class="text-[11px] text-gray-500">Поддерживаются картинки (JPG, PNG, WEBP, GIF) и видео (MP4, WEBM, MOV). Максимум ~50 МБ.</p>
+        </div>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs text-gray-400">Или URL фото</label>
+            <input id="thread-image" type="url" placeholder="https://..." class="w-full rounded-lg border border-line bg-bg px-3 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-gray-400">Или URL видео</label>
+            <input id="thread-video" type="url" placeholder="https://...mp4" class="w-full rounded-lg border border-line bg-bg px-3 py-2 text-xs text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs text-gray-300">Текст</label>
+          <textarea id="thread-body" rows="5" required maxlength="10000" class="w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-thread-modal" class="rounded-lg border border-line px-4 py-2 text-xs text-gray-300">Отмена</button>
+          <button id="thread-submit-btn" type="submit" class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500">Опубликовать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка редактирования своего профиля -->
+  <div id="edit-profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="w-full max-w-md rounded-xl border border-line bg-panel p-6 shadow-2xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Редактировать профиль</h3>
+        <button id="close-profile-modal" type="button" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <form id="edit-profile-form" class="space-y-3">
+        <div>
+          <label class="mb-1 block text-xs text-gray-300">Ник (2–32 символа)</label>
+          <input id="edit-username" type="text" required minlength="2" maxlength="32" class="w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs text-gray-300">О себе (bio)</label>
+          <textarea id="edit-bio" rows="3" maxlength="300" placeholder="Пара слов о себе..." class="w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white"></textarea>
+        </div>
+        <div class="rounded-lg border border-line bg-bg/70 p-3 space-y-2">
+          <label class="block text-xs text-gray-300">Загрузить аватарку с устройства</label>
+          <input id="edit-avatar-file" type="file" accept="image/*" class="w-full text-xs text-gray-300 file:mr-3 file:rounded-md file:border-0 file:bg-rose-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-rose-500" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs text-gray-400">Или URL аватарки</label>
+          <input id="edit-avatar-url" type="url" placeholder="https://..." class="w-full rounded-lg border border-line bg-bg px-3 py-2 text-xs text-white" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-profile-modal" class="rounded-lg border border-line px-4 py-2 text-xs text-gray-300">Отмена</button>
+          <button id="save-profile-btn" type="submit" class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://qklznolqfqblacevpfpj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_TW0J455FIReXcqOsAr9dWQ_sWoYb1Ee';
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const state = {
+      session: null,
+      profile: null,
+      profilesMap: new Map(),
+      categories: [],
+      selectedCategoryId: null,
+      threads: [],
+      likedThreadIds: new Set(),
+      activeThreadId: null,
+      activeProfileId: null,
+      activeView: 'feed',
+      dmPeerId: null,
+      searchQuery: '',
+      authMode: 'login',
+    };
+
+    const ADMIN_BADGE_SVG = `
+      <span title="Администратор" class="inline-flex items-center align-middle text-rose-500">
+        <svg class="h-4 w-4 fill-current" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+        </svg>
+      </span>`;
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(url) {
+      if (!url) return '';
+      try {
+        const u = new URL(url);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function avatarOf(profile) {
+      const safe = safeUrl(profile?.avatar_url);
+      if (safe) return safe;
+      const seed = encodeURIComponent(profile?.username || 'anon');
+      return `https://api.dicebear.com/9.x/identicon/svg?seed=${seed}`;
+    }
+
+    function catTitle(cat) {
+      return cat?.title || cat?.name || 'Раздел';
+    }
+
+    function toast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border px-4 py-3 text-sm shadow-2xl ${
+        isError ? 'border-rose-700 bg-rose-950 text-rose-100' : 'border-line bg-panel2 text-gray-100'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 3800);
+    }
+
+    async function uploadMediaFile(file, folder) {
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `${folder}/${state.session.user.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await sb.storage.from('media').upload(path, file, {
+        cacheControl: '3600',
+        upsert: false,
+      });
+      if (error) throw error;
+      const { data } = sb.storage.from('media').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    function renderAuthorBadge(profile, clickable = true) {
+      const name = esc(profile?.username || 'unknown');
+      const badge = profile?.is_admin ? ADMIN_BADGE_SVG : '';
+      if (clickable && profile?.id) {
+        return `<button type="button" data-open-profile="${esc(profile.id)}" class="inline-flex items-center gap-1 font-semibold text-gray-100 hover:text-rose-400 hover:underline">${name}${badge}</button>`;
+      }
+      return `<span class="inline-flex items-center gap-1 font-semibold text-gray-100">${name}${badge}</span>`;
+    }
+
+    function renderMediaBlock(imageUrl, videoUrl, isRestricted) {
+      const imgSafe = safeUrl(imageUrl);
+      const vidSafe = safeUrl(videoUrl);
+      const wm = esc(state.profile?.username || 'Room №0');
+      const cells = Array.from({ length: 9 }, () => `<div>${wm}</div>`).join('');
+      let html = '';
+
+      if (imgSafe) {
+        if (!isRestricted) {
+          html += `<img src="${esc(imgSafe)}" alt="" loading="lazy" class="mt-3 max-h-[28rem] w-full rounded-lg border border-line object-cover bg-bg" />`;
+        } else {
+          html += `
+            <div class="protected-media-wrap img-locked mt-3 rounded-lg border border-rose-900/60 bg-bg" oncontextmenu="return false;">
+              <img src="${esc(imgSafe)}" alt="" loading="lazy" draggable="false" class="max-h-[28rem] w-full object-cover" />
+              <div class="protected-watermark">${cells}</div>
+            </div>`;
+        }
+      }
+
+      if (vidSafe) {
+        if (!isRestricted) {
+          html += `<video src="${esc(vidSafe)}" controls playsinline preload="metadata" class="mt-3 max-h-[28rem] w-full rounded-lg border border-line bg-black"></video>`;
+        } else {
+          html += `
+            <div class="protected-media-wrap mt-3 rounded-lg border border-rose-900/60 bg-black" oncontextmenu="return false;">
+              <video src="${esc(vidSafe)}" controls controlsList="nodownload" playsinline preload="metadata" class="max-h-[28rem] w-full"></video>
+              <div class="protected-watermark">${cells}</div>
+            </div>`;
+        }
+      }
+      return html;
+    }
+
+    function bindProfileLinks(container) {
+      container.querySelectorAll('[data-open-profile]').forEach((el) => {
+        el.addEventListener('click', async () => {
+          state.activeProfileId = el.dataset.openProfile;
+          state.activeView = 'profile';
+          await renderActiveView();
+        });
+      });
+    }
+
+    function showScreen(id) {
+      for (const s of ['ban-screen', 'auth-screen', 'app-shell']) {
+        const el = document.getElementById(s);
+        el.classList.toggle('hidden', s !== id);
+        el.classList.toggle('flex', s === id && id !== 'app-shell');
+      }
+    }
+
+    async function loadAllData() {
+      const [profilesRes, catsRes, threadsRes, likesRes] = await Promise.all([
+        sb.from('profiles').select('*'),
+        sb.from('categories').select('*').order('id', { ascending: true }),
+        sb.from('threads').select('*').order('created_at', { ascending: false }),
+        sb.from('likes').select('thread_id').eq('user_id', state.session.user.id),
+      ]);
+
+      if (profilesRes.error) throw profilesRes.error;
+      if (catsRes.error) throw catsRes.error;
+      if (threadsRes.error) throw threadsRes.error;
+
+      state.profilesMap.clear();
+      for (const p of profilesRes.data || []) {
+        state.profilesMap.set(p.id, p);
+      }
+      state.profile = state.profilesMap.get(state.session.user.id) || null;
+      if (state.profile?.is_banned) {
+        showScreen('ban-screen');
+        return;
+      }
+
+      state.categories = catsRes.data || [];
+      state.threads = threadsRes.data || [];
+      state.likedThreadIds = new Set((likesRes.data || []).map((x) => String(x.thread_id)));
+
+      document.getElementById('btn-admin').classList.toggle('hidden', !state.profile?.is_admin);
+      renderProfileCard();
+      renderCategories();
+      populateCategorySelect();
+      await renderActiveView();
+    }
+
+    function renderProfileCard() {
+      const p = state.profile;
+      const el = document.getElementById('profile-card');
+      el.innerHTML = `
+        <div class="flex items-center gap-3">
+          <button type="button" data-open-profile="${esc(p?.id)}" class="shrink-0">
+            <img src="${esc(avatarOf(p))}" alt="" class="h-12 w-12 rounded-full border border-line object-cover bg-bg hover:border-rose-500" />
+          </button>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm">${renderAuthorBadge(p)}</div>
+            <div class="text-xs text-gray-400">${p?.is_admin ? 'Администратор' : 'Участник'}</div>
+          </div>
+        </div>
+        ${p?.bio ? `<p class="mt-2.5 text-xs text-gray-300 whitespace-pre-line">${esc(p.bio)}</p>` : ''}
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <button id="card-open-profile" type="button" class="rounded-lg border border-line bg-bg px-3 py-1.5 text-xs text-gray-200 hover:border-gray-500">Мой профиль</button>
+          <button id="card-edit-profile" type="button" class="rounded-lg bg-rose-600/90 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500">Редактировать</button>
+        </div>
+      `;
+      bindProfileLinks(el);
+      document.getElementById('card-open-profile').addEventListener('click', async () => {
+        state.activeProfileId = state.session.user.id;
+        state.activeView = 'profile';
+        await renderActiveView();
+      });
+      document.getElementById('card-edit-profile').addEventListener('click', openEditProfileModal);
+    }
+
+    function openEditProfileModal() {
+      const p = state.profile || {};
+      document.getElementById('edit-username').value = p.username || '';
+      document.getElementById('edit-bio').value = p.bio || '';
+      document.getElementById('edit-avatar-url').value = p.avatar_url || '';
+      document.getElementById('edit-avatar-file').value = '';
+      const m = document.getElementById('edit-profile-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeEditProfileModal() {
+      const m = document.getElementById('edit-profile-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function renderCategories() {
+      const wrap = document.getElementById('categories-list');
+      wrap.innerHTML = state.categories.map((c) => {
+        const active = state.activeView === 'feed' && String(state.selectedCategoryId) === String(c.id);
+        const lock = c.is_restricted ? '<span class="rounded bg-rose-950 px-1.5 py-0.5 text-[10px] text-rose-300">LOCK</span>' : '';
+        return `
+          <button type="button" data-cat-id="${esc(c.id)}" class="cat-btn flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${
+            active ? 'border-rose-600 bg-rose-950/40 text-white' : 'border-transparent bg-bg text-gray-300 hover:border-line hover:text-white'
+          }">
+            <span class="truncate font-medium">${esc(catTitle(c))}</span>
+            ${lock}
+          </button>`;
+      }).join('');
+
+      wrap.querySelectorAll('.cat-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          state.selectedCategoryId = btn.dataset.catId;
+          state.activeView = 'feed';
+          renderCategories();
+          await renderActiveView();
+        });
+      });
+    }
+
+    function populateCategorySelect() {
+      const sel = document.getElementById('thread-category');
+      sel.innerHTML = state.categories.map((c) =>
+        `<option value="${esc(c.id)}">${esc(catTitle(c))}${c.is_restricted ? ' (закрытый)' : ''}</option>`
+      ).join('');
+    }
+
+    function switchMainPanels(view) {
+      document.getElementById('feed-container').classList.toggle('hidden', view !== 'feed');
+      document.getElementById('thread-detail').classList.toggle('hidden', view !== 'thread');
+      document.getElementById('profile-view').classList.toggle('hidden', view !== 'profile');
+      document.getElementById('dm-panel').classList.toggle('hidden', view !== 'dm');
+      document.getElementById('admin-panel').classList.toggle('hidden', view !== 'admin');
+      document.getElementById('btn-back-feed').classList.toggle('hidden', view === 'feed');
+    }
+
+    async function renderActiveView() {
+      switchMainPanels(state.activeView);
+      if (state.activeView === 'feed') renderFeed();
+      else if (state.activeView === 'thread') await renderThreadDetail();
+      else if (state.activeView === 'profile') await renderProfileView();
+      else if (state.activeView === 'dm') await renderDmPanel();
+      else if (state.activeView === 'admin') await renderAdminPanel();
+    }
+
+    function renderFeed() {
+      const catsMap = new Map(state.categories.map((c) => [String(c.id), c]));
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const list = state.threads.filter((t) => {
+        const cat = catsMap.get(String(t.category_id));
+        if (state.selectedCategoryId !== null) {
+          if (String(t.category_id) !== String(state.selectedCategoryId)) return false;
+        } else {
+          if (cat?.is_restricted) return false;
+        }
+        if (q) {
+          const hay = `${t.title || ''} ${t.body || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const currentCat = state.selectedCategoryId !== null ? catsMap.get(String(state.selectedCategoryId)) : null;
+      document.getElementById('feed-title').textContent = currentCat ? catTitle(currentCat) : 'Главная лента';
+      document.getElementById('feed-subtitle').textContent = currentCat
+        ? (currentCat.is_restricted ? 'Изолированный раздел с водяным знаком' : (currentCat.description || 'Раздел форума'))
+        : 'Свежие посты из открытых разделов';
+
+      const container = document.getElementById('feed-container');
+      if (!list.length) {
+        container.innerHTML = `<div class="rounded-xl border border-line bg-panel p-8 text-center text-sm text-gray-400">Постов пока нет.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((t) => {
+        const author = state.profilesMap.get(t.author_id);
+        const cat = catsMap.get(String(t.category_id));
+        const liked = state.likedThreadIds.has(String(t.id));
+        const canDelete = state.profile?.is_admin || t.author_id === state.session.user.id;
+        return `
+          <article class="rounded-xl border border-line bg-panel p-4 transition hover:border-gray-600">
+            <div class="flex items-center justify-between gap-2 text-xs text-gray-400">
+              <div class="flex items-center gap-2">
+                <button type="button" data-open-profile="${esc(t.author_id)}" class="shrink-0">
+                  <img src="${esc(avatarOf(author))}" alt="" class="h-6 w-6 rounded-full object-cover bg-bg" />
+                </button>
+                ${renderAuthorBadge(author)}
+                <span>•</span>
+                <span class="rounded bg-bg px-2 py-0.5 text-gray-300">${esc(cat ? catTitle(cat) : 'Раздел')}</span>
+              </div>
+              <span>${new Date(t.created_at).toLocaleString('ru-RU')}</span>
+            </div>
+            <button type="button" data-open-thread="${esc(t.id)}" class="mt-2.5 block text-left text-base font-bold text-white hover:text-rose-400">${esc(t.title)}</button>
+            <p class="mt-1.5 whitespace-pre-line text-sm text-gray-300">${esc(t.body)}</p>
+            ${renderMediaBlock(t.image_url, t.video_url, Boolean(cat?.is_restricted))}
+            <div class="mt-3 flex flex-wrap items-center gap-3 border-t border-line/70 pt-3 text-xs">
+              <button type="button" data-like-thread="${esc(t.id)}" class="rounded-lg border px-2.5 py-1 ${
+                liked ? 'border-rose-600 bg-rose-950/60 text-rose-300' : 'border-line bg-bg text-gray-300 hover:text-white'
+              }">▲ ${Number(t.likes_count || 0)}</button>
+              <button type="button" data-open-thread="${esc(t.id)}" class="rounded-lg border border-line bg-bg px-2.5 py-1 text-gray-300 hover:text-white">Комментарии</button>
+              ${t.author_id !== state.session.user.id ? `<button type="button" data-dm-user="${esc(t.author_id)}" class="rounded-lg border border-line bg-bg px-2.5 py-1 text-gray-300 hover:text-white">Написать ЛС</button>` : ''}
+              ${canDelete ? `<button type="button" data-del-thread="${esc(t.id)}" class="ml-auto rounded-lg border border-rose-900/60 bg-rose-950/30 px-2.5 py-1 text-rose-300 hover:bg-rose-900/50">Удалить</button>` : ''}
+            </div>
+          </article>`;
+      }).join('');
+
+      bindProfileLinks(container);
+      container.querySelectorAll('[data-open-thread]').forEach((el) => {
+        el.addEventListener('click', async () => {
+          state.activeThreadId = el.dataset.openThread;
+          state.activeView = 'thread';
+          await renderActiveView();
+        });
+      });
+      container.querySelectorAll('[data-like-thread]').forEach((el) => {
+        el.addEventListener('click', () => toggleLike(el.dataset.likeThread));
+      });
+      container.querySelectorAll('[data-dm-user]').forEach((el) => {
+        el.addEventListener('click', async () => {
+          state.dmPeerId = el.dataset.dmUser;
+          state.activeView = 'dm';
+          await renderActiveView();
+        });
+      });
+      container.querySelectorAll('[data-del-thread]').forEach((el) => {
+        el.addEventListener('click', () => deleteThread(el.dataset.delThread));
+      });
+    }
+
+    async function renderProfileView() {
+      const targetId = state.activeProfileId || state.session.user.id;
+      const p = state.profilesMap.get(targetId);
+      const wrap = document.getElementById('profile-view');
+      if (!p) {
+        wrap.innerHTML = `<div class="rounded-xl border border-line bg-panel p-6 text-sm text-gray-400">Профиль не найден.</div>`;
+        return;
+      }
+      const isMe = p.id === state.session.user.id;
+      const catsMap = new Map(state.categories.map((c) => [String(c.id), c]));
+      const userThreads = state.threads.filter((t) => t.author_id === p.id && !catsMap.get(String(t.category_id))?.is_restricted);
+      const totalLikes = userThreads.reduce((s, t) => s + Number(t.likes_count || 0), 0);
+
+      const { count: commentsCount } = await sb
+        .from('posts')
+        .select('id', { count: 'exact', head: true })
+        .eq('author_id', p.id);
+
+      document.getElementById('feed-title').textContent = `Профиль: ${p.username}`;
+      document.getElementById('feed-subtitle').textContent = isMe ? 'Ваш профиль и публикации' : 'Публичная карточка участника';
+
+      wrap.innerHTML = `
+        <div class="rounded-xl border border-line bg-panel p-6">
+          <div class="flex flex-wrap items-center gap-4">
+            <img src="${esc(avatarOf(p))}" alt="" class="h-20 w-20 rounded-full border-2 border-line object-cover bg-bg" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xl">${renderAuthorBadge(p, false)}</div>
+              <div class="mt-0.5 text-xs text-gray-400">
+                ${p.is_admin ? 'Администратор Room №0' : 'Участник'} • На форуме с ${new Date(p.created_at).toLocaleDateString('ru-RU')}
+              </div>
+              ${p.bio ? `<p class="mt-2 whitespace-pre-line text-sm text-gray-200">${esc(p.bio)}</p>` : '<p class="mt-2 text-xs text-gray-500">Пользователь пока не добавил описание.</p>'}
+            </div>
+            <div class="flex flex-col gap-2">
+              ${isMe
+                ? `<button id="pv-edit-btn" type="button" class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500">Редактировать</button>`
+                : `<button id="pv-dm-btn" type="button" class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500">Написать ЛС</button>`}
+            </div>
+          </div>
+          <div class="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-center">
+            <div class="rounded-lg bg-bg p-3">
+              <div class="text-lg font-bold text-white">${userThreads.length}</div>
+              <div class="text-[11px] text-gray-400">Постов</div>
+            </div>
+            <div class="rounded-lg bg-bg p-3">
+              <div class="text-lg font-bold text-white">${commentsCount ?? 0}</div>
+              <div class="text-[11px] text-gray-400">Комментариев</div>
+            </div>
+            <div class="rounded-lg bg-bg p-3">
+              <div class="text-lg font-bold text-white">${totalLikes}</div>
+              <div class="text-[11px] text-gray-400">Лайков получено</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-white">Посты пользователя (${userThreads.length})</h3>
+          ${userThreads.length ? userThreads.map((t) => {
+            const cat = catsMap.get(String(t.category_id));
+            return `
+              <div class="rounded-xl border border-line bg-panel p-4">
+                <div class="flex items-center justify-between text-xs text-gray-400">
+                  <span class="rounded bg-bg px-2 py-0.5 text-gray-300">${esc(cat ? catTitle(cat) : 'Раздел')}</span>
+                  <span>${new Date(t.created_at).toLocaleString('ru-RU')}</span>
+                </div>
+                <button type="button" data-open-thread="${esc(t.id)}" class="mt-2 block text-left text-base font-bold text-white hover:text-rose-400">${esc(t.title)}</button>
+                <p class="mt-1 line-clamp-2 text-sm text-gray-300">${esc(t.body)}</p>
+              </div>`;
+          }).join('') : '<div class="rounded-xl border border-line bg-panel p-6 text-center text-xs text-gray-400">Открытых постов пока нет.</div>'}
+        </div>
+      `;
+
+      const editBtn = document.getElementById('pv-edit-btn');
+      if (editBtn) editBtn.addEventListener('click', openEditProfileModal);
+      const dmBtn = document.getElementById('pv-dm-btn');
+      if (dmBtn) dmBtn.addEventListener('click', async () => {
+        state.dmPeerId = p.id;
+        state.activeView = 'dm';
+        await renderActiveView();
+      });
+      wrap.querySelectorAll('[data-open-thread]').forEach((el) => {
+        el.addEventListener('click', async () => {
+          state.activeThreadId = el.dataset.openThread;
+          state.activeView = 'thread';
+          await renderActiveView();
+        });
+      });
+    }
+
+    async function toggleLike(threadId) {
+      const key = String(threadId);
+      const isLiked = state.likedThreadIds.has(key);
+      if (isLiked) {
+        const { error } = await sb.from('likes').delete().eq('thread_id', threadId).eq('user_id', state.session.user.id);
+        if (error) return toast(error.message, true);
+        state.likedThreadIds.delete(key);
+      } else {
+        const { error } = await sb.from('likes').insert({ thread_id: threadId, user_id: state.session.user.id });
+        if (error) return toast(error.message, true);
+        state.likedThreadIds.add(key);
+      }
+      await loadAllData();
+    }
+
+    async function deleteThread(threadId) {
+      const { error } = await sb.from('threads').delete().eq('id', threadId);
+      if (error) return toast(error.message, true);
+      toast('Пост удалён');
+      if (state.activeView === 'thread' && String(state.activeThreadId) === String(threadId)) {
+        state.activeView = 'feed';
+      }
+      await loadAllData();
+    }
+
+    async function renderThreadDetail() {
+      const t = state.threads.find((x) => String(x.id) === String(state.activeThreadId));
+      const wrap = document.getElementById('thread-detail');
+      if (!t) {
+        wrap.innerHTML = `<div class="rounded-xl border border-line bg-panel p-6 text-sm text-gray-400">Пост не найден.</div>`;
+        return;
+      }
+      const catsMap = new Map(state.categories.map((c) => [String(c.id), c]));
+      const cat = catsMap.get(String(t.category_id));
+      const author = state.profilesMap.get(t.author_id);
+
+      const { data: comments, error } = await sb
+        .from('posts')
+        .select('*')
+        .eq('thread_id', t.id)
+        .order('created_at', { ascending: true });
+      if (error) return toast(error.message, true);
+
+      document.getElementById('feed-title').textContent = t.title;
+      document.getElementById('feed-subtitle').textContent = `Раздел: ${cat ? catTitle(cat) : 'Раздел'}`;
+
+      wrap.innerHTML = `
+        <article class="rounded-xl border border-line bg-panel p-5">
+          <div class="flex items-center justify-between text-xs text-gray-400">
+            <div class="flex items-center gap-2">
+              <button type="button" data-open-profile="${esc(t.author_id)}" class="shrink-0">
+                <img src="${esc(avatarOf(author))}" alt="" class="h-7 w-7 rounded-full object-cover bg-bg" />
+              </button>
+              ${renderAuthorBadge(author)}
+            </div>
+            <span>${new Date(t.created_at).toLocaleString('ru-RU')}</span>
+          </div>
+          <h1 class="mt-3 text-xl font-bold text-white">${esc(t.title)}</h1>
+          <p class="mt-2 whitespace-pre-line text-sm text-gray-200">${esc(t.body)}</p>
+          ${renderMediaBlock(t.image_url, t.video_url, Boolean(cat?.is_restricted))}
+        </article>
+
+        <div class="rounded-xl border border-line bg-panel p-4 space-y-3">
+          <h3 class="text-sm font-bold text-white">Комментарии (${(comments || []).length})</h3>
+          <div class="space-y-2.5">
+            ${(comments || []).map((c) => {
+              const ca = state.profilesMap.get(c.author_id);
+              const canDel = state.profile?.is_admin || c.author_id === state.session.user.id;
+              return `
+                <div class="rounded-lg border border-line/70 bg-bg p-3">
+                  <div class="flex items-center justify-between text-xs text-gray-400">
+                    <div>${renderAuthorBadge(ca)} • ${new Date(c.created_at).toLocaleString('ru-RU')}</div>
+                    ${canDel ? `<button type="button" data-del-comment="${esc(c.id)}" class="text-rose-400 hover:underline">Удалить</button>` : ''}
+                  </div>
+                  <p class="mt-1.5 whitespace-pre-line text-sm text-gray-200">${esc(c.body)}</p>
+                </div>`;
+            }).join('')}
+          </div>
+          <form id="comment-form" class="mt-3 flex gap-2">
+            <input id="comment-input" type="text" required maxlength="4000" placeholder="Написать комментарий..." class="flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white outline-none focus:border-rose-500" />
+            <button type="submit" class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500">Отправить</button>
+          </form>
+        </div>
+      `;
+
+      bindProfileLinks(wrap);
+      wrap.querySelectorAll('[data-del-comment]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const { error: delErr } = await sb.from('posts').delete().eq('id', btn.dataset.delComment);
+          if (delErr) return toast(delErr.message, true);
+          toast('Комментарий удалён');
+          await renderThreadDetail();
+        });
+      });
+
+      document.getElementById('comment-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('comment-input');
+        const body = input.value.trim();
+        if (!body) return;
+        const { error: insErr } = await sb.from('posts').insert({
+          thread_id: t.id,
+          author_id: state.session.user.id,
+          body,
+        });
+        if (insErr) return toast(insErr.message, true);
+        input.value = '';
+        await renderThreadDetail();
+      });
+    }
+
+    async function renderDmPanel() {
+      document.getElementById('feed-title').textContent = 'Личные сообщения';
+      document.getElementById('feed-subtitle').textContent = 'Приватные диалоги между участниками';
+      const panel = document.getElementById('dm-panel');
+      const users = Array.from(state.profilesMap.values()).filter((u) => u.id !== state.session.user.id);
+      if (!state.dmPeerId && users.length) state.dmPeerId = users[0].id;
+
+      const { data: msgs, error } = state.dmPeerId
+        ? await sb
+            .from('messages')
+            .select('*')
+            .or(`and(sender_id.eq.${state.session.user.id},recipient_id.eq.${state.dmPeerId}),and(sender_id.eq.${state.dmPeerId},recipient_id.eq.${state.session.user.id})`)
+            .order('created_at', { ascending: true })
+        : { data: [], error: null };
+      if (error) return toast(error.message, true);
+
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="text-xs text-gray-400">Собеседник:</label>
+          <select id="dm-peer-select" class="rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white">
+            ${users.map((u) => `<option value="${esc(u.id)}" ${u.id === state.dmPeerId ? 'selected' : ''}>${esc(u.username)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="max-h-96 space-y-2 overflow-y-auto rounded-lg border border-line bg-bg p-3">
+          ${(msgs || []).length ? (msgs || []).map((m) => {
+            const mine = m.sender_id === state.session.user.id;
+            const sender = state.profilesMap.get(m.sender_id);
+            return `
+              <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-md rounded-lg px-3 py-2 text-sm ${mine ? 'bg-rose-600 text-white' : 'bg-panel2 text-gray-100'}">
+                  <div class="text-[10px] opacity-75">${renderAuthorBadge(sender)} • ${new Date(m.created_at).toLocaleTimeString('ru-RU')}</div>
+                  <div class="mt-0.5 whitespace-pre-line">${esc(m.body)}</div>
+                </div>
+              </div>`;
+          }).join('') : '<div class="text-center text-xs text-gray-500">Сообщений пока нет.</div>'}
+        </div>
+        <form id="dm-form" class="flex gap-2">
+          <input id="dm-input" type="text" required maxlength="4000" placeholder="Введите сообщение..." class="flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white outline-none focus:border-rose-500" />
+          <button type="submit" class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500">Отправить</button>
+        </form>
+      `;
+
+      bindProfileLinks(panel);
+      document.getElementById('dm-peer-select').addEventListener('change', async (e) => {
+        state.dmPeerId = e.target.value;
+        await renderDmPanel();
+      });
+
+      document.getElementById('dm-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('dm-input');
+        const body = input.value.trim();
+        if (!body || !state.dmPeerId) return;
+        const { error: insErr } = await sb.from('messages').insert({
+          sender_id: state.session.user.id,
+          recipient_id: state.dmPeerId,
+          body,
+        });
+        if (insErr) return toast(insErr.message, true);
+        input.value = '';
+        await renderDmPanel();
+      });
+    }
+
+    async function renderAdminPanel() {
+      if (!state.profile?.is_admin) return toast('Недостаточно прав', true);
+      document.getElementById('feed-title').textContent = 'Админ-панель';
+      document.getElementById('feed-subtitle').textContent = 'Управление пользователями, ролями и разделами';
+      const panel = document.getElementById('admin-panel');
+      const users = Array.from(state.profilesMap.values());
+
+      panel.innerHTML = `
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-white">Добавить раздел</h3>
+          <form id="cat-create-form" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
+            <input id="cat-title" type="text" required placeholder="Название" class="rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white" />
+            <input id="cat-slug" type="text" required placeholder="slug (например, news)" class="rounded-lg border border-line bg-bg px-3 py-2 text-sm text-white" />
+            <label class="flex items-center gap-2 rounded-lg border border-line bg-bg px-3 py-2 text-xs text-gray-300">
+              <input id="cat-restricted" type="checkbox" class="accent-rose-600" /> Закрытый (is_restricted)
+            </label>
+            <button type="submit" class="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-500">Создать</button>
+          </form>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-sm font-bold text-white">Разделы</h3>
+          ${state.categories.map((c) => `
+            <div class="flex items-center justify-between rounded-lg border border-line bg-bg px-3 py-2 text-xs">
+              <span><strong>${esc(catTitle(c))}</strong> <span class="text-gray-500">(${esc(c.slug)})</span> ${c.is_restricted ? '<span class="text-rose-400">[LOCK]</span>' : ''}</span>
+              <button type="button" data-del-cat="${esc(c.id)}" class="rounded border border-rose-900/60 px-2 py-1 text-rose-300 hover:bg-rose-950">Удалить</button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-sm font-bold text-white">Пользователи (${users.length})</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-line text-gray-400">
+                <tr>
+                  <th class="py-2 pr-3">Ник</th>
+                  <th class="py-2 pr-3">Роль</th>
+                  <th class="py-2 pr-3">Статус</th>
+                  <th class="py-2 text-right">Действия</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line/60">
+                ${users.map((u) => `
+                  <tr>
+                    <td class="py-2 pr-3">${renderAuthorBadge(u)}</td>
+                    <td class="py-2 pr-3">${u.is_admin ? 'Админ' : 'Юзер'}</td>
+                    <td class="py-2 pr-3">${u.is_banned ? '<span class="text-rose-400">Бан</span>' : '<span class="text-emerald-400">Активен</span>'}</td>
+                    <td class="py-2 text-right space-x-1">
+                      <button type="button" data-role-user="${esc(u.id)}" data-role-val="${!u.is_admin}" class="rounded border border-line bg-bg px-2 py-1 text-gray-200 hover:border-rose-500">${u.is_admin ? 'Снять админку' : 'Выдать админку'}</button>
+                      <button type="button" data-ban-user="${esc(u.id)}" data-ban-val="${!u.is_banned}" class="rounded border border-rose-900/70 bg-rose-950/40 px-2 py-1 text-rose-300 hover:bg-rose-900/60">${u.is_banned ? 'Разбанить' : 'Забанить'}</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      bindProfileLinks(panel);
+      document.getElementById('cat-create-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('cat-title').value.trim();
+        const slug = document.getElementById('cat-slug').value.trim().toLowerCase();
+        const is_restricted = document.getElementById('cat-restricted').checked;
+        const { error } = await sb.from('categories').insert({ title, slug, is_restricted });
+        if (error) return toast(error.message, true);
+        toast('Раздел создан');
+        await loadAllData();
+      });
+
+      panel.querySelectorAll('[data-del-cat]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const { error } = await sb.from('categories').delete().eq('id', btn.dataset.delCat);
+          if (error) return toast(error.message, true);
+          toast('Раздел удалён');
+          await loadAllData();
+        });
+      });
+
+      panel.querySelectorAll('[data-role-user]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const { error } = await sb.rpc('admin_toggle_role', {
+            target_user_id: btn.dataset.roleUser,
+            admin_flag: btn.dataset.roleVal === 'true',
+          });
+          if (error) return toast(error.message, true);
+          toast('Роль обновлена');
+          await loadAllData();
+        });
+      });
+
+      panel.querySelectorAll('[data-ban-user]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const { error } = await sb.rpc('admin_toggle_ban', {
+            target_user_id: btn.dataset.banUser,
+            banned: btn.dataset.banVal === 'true',
+          });
+          if (error) return toast(error.message, true);
+          toast('Статус блокировки обновлён');
+          await loadAllData();
+        });
+      });
+    }
+
+    // Авторизация
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('register-fields').classList.toggle('hidden', !isReg);
+      document.getElementById('auth-submit').textContent = isReg ? 'Создать аккаунт' : 'Войти';
+      document.getElementById('tab-login').className = `rounded-md py-2 font-semibold ${!isReg ? 'bg-panel2 text-white' : 'text-gray-400 hover:text-white'}`;
+      document.getElementById('tab-register').className = `rounded-md py-2 font-semibold ${isReg ? 'bg-panel2 text-white' : 'text-gray-400 hover:text-white'}`;
+    }
+
+    document.getElementById('tab-login').addEventListener('click', () => setAuthMode('login'));
+    document.getElementById('tab-register').addEventListener('click', () => setAuthMode('register'));
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (state.authMode === 'login') {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) return toast(error.message, true);
+      } else {
+        const username = document.getElementById('auth-username').value.trim();
+        const avatar_url = document.getElementById('auth-avatar').value.trim();
+        if (username.length < 2) return toast('Укажите ник от 2 символов', true);
+        const { error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { username, avatar_url } },
+        });
+        if (error) return toast(error.message, true);
+        toast('Аккаунт создан, выполняется вход...');
+      }
+    });
+
+    // Навигация
+    document.getElementById('logo-home-btn').addEventListener('click', async () => {
+      state.selectedCategoryId = null;
+      state.activeView = 'feed';
+      renderCategories();
+      await renderActiveView();
+    });
+    document.getElementById('btn-all-feed').addEventListener('click', async () => {
+      state.selectedCategoryId = null;
+      state.activeView = 'feed';
+      renderCategories();
+      await renderActiveView();
+    });
+    document.getElementById('btn-back-feed').addEventListener('click', async () => {
+      state.activeView = 'feed';
+      await renderActiveView();
+    });
+    document.getElementById('btn-refresh').addEventListener('click', () => loadAllData().catch((e) => toast(e.message, true)));
+    document.getElementById('btn-my-profile').addEventListener('click', async () => {
+      state.activeProfileId = state.session.user.id;
+      state.activeView = 'profile';
+      await renderActiveView();
+    });
+    document.getElementById('btn-dm').addEventListener('click', async () => {
+      state.activeView = 'dm';
+      await renderActiveView();
+    });
+    document.getElementById('btn-admin').addEventListener('click', async () => {
+      state.activeView = 'admin';
+      await renderActiveView();
+    });
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      if (state.activeView === 'feed') renderFeed();
+    });
+
+    const logout = async () => { await sb.auth.signOut(); };
+    document.getElementById('btn-logout').addEventListener('click', logout);
+    document.getElementById('ban-logout-btn').addEventListener('click', logout);
+
+    // Модалка поста + загрузка фото/видео
+    const threadModal = document.getElementById('thread-modal');
+    const openModal = () => { threadModal.classList.remove('hidden'); threadModal.classList.add('flex'); };
+    const closeModal = () => { threadModal.classList.add('hidden'); threadModal.classList.remove('flex'); };
+    document.getElementById('btn-new-thread').addEventListener('click', openModal);
+    document.getElementById('close-thread-modal').addEventListener('click', closeModal);
+    document.getElementById('cancel-thread-modal').addEventListener('click', closeModal);
+
+    document.getElementById('thread-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('thread-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Загрузка...';
+      try {
+        const category_id = document.getElementById('thread-category').value;
+        const title = document.getElementById('thread-title').value.trim();
+        let image_url = document.getElementById('thread-image').value.trim() || null;
+        let video_url = document.getElementById('thread-video').value.trim() || null;
+        const body = document.getElementById('thread-body').value.trim();
+        const fileInput = document.getElementById('thread-media-file');
+        const file = fileInput.files?.[0];
+
+        if (file) {
+          toast('Загружаю файл в хранилище...');
+          const publicUrl = await uploadMediaFile(file, 'threads');
+          if (file.type.startsWith('video/')) video_url = publicUrl;
+          else image_url = publicUrl;
+        }
+
+        const { error } = await sb.from('threads').insert({
+          category_id,
+          author_id: state.session.user.id,
+          title,
+          image_url,
+          video_url,
+          body,
+        });
+        if (error) throw error;
+        document.getElementById('thread-form').reset();
+        closeModal();
+        toast('Пост опубликован');
+        await loadAllData();
+      } catch (err) {
+        toast(err.message || 'Ошибка публикации', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Опубликовать';
+      }
+    });
+
+    // Модалка редактирования профиля
+    document.getElementById('close-profile-modal').addEventListener('click', closeEditProfileModal);
+    document.getElementById('cancel-profile-modal').addEventListener('click', closeEditProfileModal);
+    document.getElementById('edit-profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('save-profile-btn');
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      try {
+        const username = document.getElementById('edit-username').value.trim();
+        const bio = document.getElementById('edit-bio').value.trim();
+        let avatar_url = document.getElementById('edit-avatar-url').value.trim() || null;
+        const file = document.getElementById('edit-avatar-file').files?.[0];
+
+        if (file) {
+          toast('Загружаю аватарку...');
+          avatar_url = await uploadMediaFile(file, 'avatars');
+        }
+
+        const { error } = await sb
+          .from('profiles')
+          .update({ username, bio, avatar_url })
+          .eq('id', state.session.user.id);
+        if (error) throw error;
+        closeEditProfileModal();
+        toast('Профиль обновлён');
+        await loadAllData();
+      } catch (err) {
+        toast(err.message || 'Ошибка сохранения профиля', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Сохранить';
+      }
+    });
+
+    async function boot() {
+      const { data } = await sb.auth.getSession();
+      state.session = data.session;
+      if (!state.session) {
+        showScreen('auth-screen');
+        return;
+      }
+      showScreen('app-shell');
+      await loadAllData();
+    }
+
+    sb.auth.onAuthStateChange(async (_event, session) => {
+      state.session = session;
+      if (!session) {
+        state.profile = null;
+        showScreen('auth-screen');
+        return;
+      }
+      showScreen('app-shell');
+      try {
+        await loadAllData();
+      } catch (err) {
+        toast(err.message || 'Ошибка загрузки данных', true);
+      }
+    });
+
+    boot().catch((err) => {
+      showScreen('auth-screen');
+      toast(err.message || 'Проверьте SUPABASE_URL', true);
+    });
+  </script>
+</body>
+</html>
