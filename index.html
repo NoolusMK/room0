@@ -153,21 +153,44 @@
     @media (min-width: 768px) { .md\:w-72 { width: 288px; } }
     @media (min-width: 1024px) { .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); } .lg\:col-span-4 { grid-column: span 4 / span 4; } .lg\:col-span-8 { grid-column: span 8 / span 8; } }
   
-    /* Telegram-like unique NFT gift rendering */
+    /* Telegram-like unique NFT gift rendering + effects */
     .tg-gift-stage { position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--panel2); }
-    .tg-gift-bg { position: absolute; inset: 0; background-size: cover; background-position: center; transform: scale(1.04); filter: saturate(1.18); }
-    .tg-gift-grad { position: absolute; inset: 0; mix-blend-mode: soft-light; opacity: 0.85; pointer-events: none; }
-    .tg-gift-rays { position: absolute; inset: -25%; background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.16) 24deg, transparent 58deg, rgba(255,255,255,0.12) 120deg, transparent 175deg, rgba(255,255,255,0.18) 250deg, transparent 360deg); animation: tgSpin 16s linear infinite; pointer-events: none; opacity: 0.65; }
-    .tg-gift-char { position: relative; z-index: 2; width: 84%; height: 84%; object-fit: contain; border-radius: 0; background: transparent; filter: drop-shadow(0 10px 22px rgba(0,0,0,0.45)); transition: transform 0.25s ease; }
+    .tg-gift-bg { position: absolute; inset: 0; background-size: cover; background-position: center; transform: scale(1.06); filter: saturate(1.22) contrast(1.04); transition: transform 0.35s ease; }
+    .tg-gift-grad { position: absolute; inset: 0; mix-blend-mode: soft-light; opacity: 0.9; pointer-events: none; }
+    .tg-gift-rays { position: absolute; inset: -30%; background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.18) 22deg, transparent 56deg, rgba(255,255,255,0.14) 125deg, transparent 180deg, rgba(255,255,255,0.22) 255deg, transparent 360deg); animation: tgSpin 14s linear infinite; pointer-events: none; opacity: 0.72; }
+    .tg-gift-holo { position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.18) 48%, rgba(103,232,249,0.22) 52%, rgba(244,114,182,0.18) 56%, transparent 68%); transform: translateX(-35%) rotate(12deg); animation: tgHolo 5.5s ease-in-out infinite; pointer-events: none; z-index: 2; mix-blend-mode: screen; }
+    .tg-gift-particles { position: absolute; inset: 0; pointer-events: none; z-index: 2; background-image: radial-gradient(circle at 18% 24%, rgba(255,255,255,0.65) 0 1.4px, transparent 2px), radial-gradient(circle at 82% 28%, rgba(253,230,138,0.75) 0 1.6px, transparent 2.4px), radial-gradient(circle at 72% 78%, rgba(103,232,249,0.7) 0 1.3px, transparent 2px), radial-gradient(circle at 26% 74%, rgba(244,114,182,0.65) 0 1.5px, transparent 2.2px); animation: tgFloat 3.8s ease-in-out infinite alternate; }
+    .tg-gift-char { position: relative; z-index: 3; width: 85%; height: 85%; object-fit: contain; border-radius: 0; background: transparent; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.55)); transition: transform 0.28s ease; }
     .tg-gift-char.bg-keyed-dark { mix-blend-mode: lighten; }
     .tg-gift-char.bg-keyed-light { mix-blend-mode: multiply; }
     .tg-gift-char.cutout-light { mix-blend-mode: multiply; }
     .tg-gift-char.cutout-dark { mix-blend-mode: screen; }
-    .gift-card:hover .tg-gift-char { transform: scale(1.06) translateY(-2px); }
-    .tg-gift-badge { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; background: rgba(12,14,18,0.78); border: 1px solid rgba(255,255,255,0.22); color: #fde68a; backdrop-filter: blur(6px); }
+    .gift-card { position: relative; background: linear-gradient(180deg, rgba(25,30,40,0.96), rgba(12,14,18,0.98)); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+    .gift-card:hover { transform: translateY(-3px); border-color: var(--accent-border); box-shadow: 0 12px 28px rgba(0,0,0,0.45); }
+    .gift-card.tier-mythic { border-color: rgba(251,191,36,0.72); box-shadow: 0 0 24px rgba(251,191,36,0.22); }
+    .gift-card.tier-legendary { border-color: rgba(244,63,94,0.62); box-shadow: 0 0 20px rgba(244,63,94,0.18); }
+    .gift-card.tier-epic { border-color: rgba(192,132,252,0.55); }
+    .gift-card.tier-rare { border-color: rgba(34,211,238,0.48); }
+    .gift-card.selected-fusion { outline: 2px solid #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,0.25); }
+    .gift-card:hover .tg-gift-char { transform: scale(1.07) translateY(-3px); }
+    .gift-card:hover .tg-gift-bg { transform: scale(1.13); }
+    .tg-gift-badge { position: absolute; top: 8px; left: 8px; z-index: 4; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; background: rgba(12,14,18,0.82); border: 1px solid rgba(255,255,255,0.22); color: #fde68a; backdrop-filter: blur(6px); }
+    .tg-gift-rarity-chip { position: absolute; top: 8px; right: 8px; z-index: 4; padding: 3px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em; background: rgba(12,14,18,0.84); border: 1px solid var(--line); backdrop-filter: blur(6px); }
     .tg-gift-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .tg-gift-tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--line-soft); color: #cbd5e1; }
+    .rarity-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; border: 1px solid var(--line); background: rgba(255,255,255,0.05); }
+    .rarity-pill.mythic { color: #fef08a; border-color: rgba(251,191,36,0.65); background: rgba(251,191,36,0.14); }
+    .rarity-pill.legendary { color: #fda4af; border-color: rgba(244,63,94,0.55); background: rgba(244,63,94,0.14); }
+    .rarity-pill.epic { color: #e9d5ff; border-color: rgba(192,132,252,0.55); background: rgba(192,132,252,0.14); }
+    .rarity-pill.rare { color: #a5f3fc; border-color: rgba(34,211,238,0.5); background: rgba(34,211,238,0.13); }
+    .rarity-pill.common { color: #cbd5e1; }
+    .fusion-slots-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 640px) { .fusion-slots-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    .fusion-slot { aspect-ratio: 1 / 1; border-radius: 14px; border: 1px dashed var(--accent-border); background: rgba(255,255,255,0.02); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; text-align: center; overflow: hidden; position: relative; }
+    .fusion-slot.filled { border-style: solid; border-color: rgba(251,191,36,0.65); background: var(--panel2); }
     @keyframes tgSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes tgHolo { 0%, 100% { transform: translateX(-45%) rotate(12deg); opacity: 0.35; } 50% { transform: translateX(45%) rotate(12deg); opacity: 0.9; } }
+    @keyframes tgFloat { from { transform: translateY(0px); } to { transform: translateY(-6px); } }
 
   </style>
 </head>
@@ -454,19 +477,111 @@
       };
     }
 
-    function renderTgGiftArtwork(gift, serialNumber = 1, customTraits = null, badgeText = '') {
+
+    const RARITY_RANK = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
+    const RARITY_META = {
+      common: { key: 'common', label: 'Обычный', mult: 1.0 },
+      rare: { key: 'rare', label: 'Редкий', mult: 1.45 },
+      epic: { key: 'epic', label: 'Эпический', mult: 2.1 },
+      legendary: { key: 'legendary', label: 'Легендарный', mult: 3.2 },
+      mythic: { key: 'mythic', label: 'Мифический · Fusion', mult: 5.0 },
+    };
+
+    function hashSeed(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h >>> 0);
+    }
+
+    function appraiseGiftRarity(gift, serialNumber = 1, customTraits = null) {
+      if (customTraits?.is_fusion || gift?.rarity === 'mythic') {
+        const comboScore = 96 + (hashSeed(String(gift?.id || '') + ':' + serialNumber) % 5);
+        return {
+          bg: RARITY_META.mythic,
+          char: RARITY_META.mythic,
+          combo: RARITY_META.mythic,
+          overall: RARITY_META.mythic,
+          score: comboScore,
+          isFusion: true,
+        };
+      }
+      const { chars, bgs } = parseGiftAssets(gift);
       const v = pickUniqueGiftVariant(gift, serialNumber, customTraits);
+      const bgSeed = hashSeed(`${gift?.id || ''}:bg:${v.bgUrl || v.palette?.name || ''}:${serialNumber}`);
+      const charSeed = hashSeed(`${gift?.id || ''}:char:${v.charUrl || ''}:${serialNumber}`);
+      const comboSeed = hashSeed(`${gift?.id || ''}:combo:${v.charUrl}:${v.bgUrl}:${v.angle}:${serialNumber}`);
+
+      const bgPoolCount = Math.max(1, bgs.length);
+      const charPoolCount = Math.max(1, chars.length);
+
+      const pickTier = (roll, poolBonus = 0) => {
+        const r = (roll % 1000) / 10 + poolBonus;
+        if (r >= 94) return RARITY_META.legendary;
+        if (r >= 76) return RARITY_META.epic;
+        if (r >= 46) return RARITY_META.rare;
+        return RARITY_META.common;
+      };
+
+      const bg = pickTier(bgSeed, bgPoolCount >= 4 ? 6 : 0);
+      const char = pickTier(charSeed, charPoolCount >= 4 ? 7 : 0);
+      const comboBonus = (bg.key === char.key && RARITY_RANK[bg.key] >= 2) ? 14 : 0;
+      const combo = pickTier(comboSeed, comboBonus);
+
+      const avgRank = (RARITY_RANK[bg.key] + RARITY_RANK[char.key] + RARITY_RANK[combo.key]) / 3;
+      const overallKey = avgRank >= 3.6 ? 'legendary' : avgRank >= 2.7 ? 'epic' : avgRank >= 1.7 ? 'rare' : 'common';
+      const overall = RARITY_META[overallKey];
+      const score = Math.min(99, Math.round(35 + avgRank * 16 + (comboSeed % 9)));
+      return { bg, char, combo, overall, score, isFusion: false };
+    }
+
+    function openGiftInspector(gift, serialNumber = 1, customTraits = null, ownerName = '') {
+      const app = appraiseGiftRarity(gift, serialNumber, customTraits);
+      const v = pickUniqueGiftVariant(gift, serialNumber, customTraits);
+      document.getElementById('gift-inspect-title').textContent = `${gift?.title || 'NFT Подарок'} #${serialNumber}`;
+      document.getElementById('gift-inspect-sub').textContent = `${v.label}${ownerName ? ` · Владелец: ${ownerName}` : ''}`;
+      document.getElementById('gift-inspect-stage').innerHTML = renderTgGiftArtwork(gift, serialNumber, customTraits, app.overall.label.toUpperCase());
+      document.getElementById('gift-inspect-appraisal').innerHTML = `
+        <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
+          <div class="text-[11px] text-gray-400">Фон</div>
+          <div class="mt-1"><span class="rarity-pill ${app.bg.key}">${app.bg.label}</span></div>
+        </div>
+        <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
+          <div class="text-[11px] text-gray-400">Персонаж</div>
+          <div class="mt-1"><span class="rarity-pill ${app.char.key}">${app.char.label}</span></div>
+        </div>
+        <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
+          <div class="text-[11px] text-gray-400">Комбинация</div>
+          <div class="mt-1"><span class="rarity-pill ${app.combo.key}">${app.combo.label}</span></div>
+        </div>`;
+      document.getElementById('gift-inspect-footer').innerHTML = `
+        <span>Индекс редкости: <strong class="text-white">${app.score}/100</strong></span>
+        <span>${app.isFusion ? 'Единый тираж · Fusion-эксклюзив' : `Множитель ценности: x${app.overall.mult}`}</span>`;
+      const m = document.getElementById('gift-inspect-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function renderTgGiftArtwork(gift, serialNumber = 1, customTraits = null, badgeText = '', rarityChip = '') {
+      const v = pickUniqueGiftVariant(gift, serialNumber, customTraits);
+      const app = appraiseGiftRarity(gift, serialNumber, customTraits);
       const bgStyle = v.bgUrl
         ? `background-image:url('${esc(v.bgUrl)}');`
         : `background:radial-gradient(circle at 50% 30%, ${v.palette.accent}55, var(--panel2) 72%);`;
-      const gradStyle = `background:linear-gradient(${v.angle}deg, ${v.palette.accent}55, rgba(12,14,18,0.18) 55%, rgba(255,255,255,0.16));`;
+      const gradStyle = `background:linear-gradient(${v.angle}deg, ${v.palette.accent}66, rgba(12,14,18,0.18) 55%, rgba(255,255,255,0.22));`;
       const modeClass = customTraits?.bg_mode === 'light' ? 'cutout-light' : customTraits?.bg_mode === 'dark' ? 'cutout-dark' : 'bg-keyed-dark';
+      const showHolo = app.overall.key === 'legendary' || app.overall.key === 'mythic' || app.overall.key === 'epic';
+      const showParticles = app.overall.key === 'legendary' || app.overall.key === 'mythic';
       return `
         <div class="tg-gift-stage">
           <div class="tg-gift-bg" style="${bgStyle}"></div>
           <div class="tg-gift-grad" style="${gradStyle}"></div>
           <div class="tg-gift-rays"></div>
+          ${showHolo ? '<div class="tg-gift-holo"></div>' : ''}
+          ${showParticles ? '<div class="tg-gift-particles"></div>' : ''}
           ${badgeText ? `<span class="tg-gift-badge">${esc(badgeText)}</span>` : ''}
+          ${rarityChip ? `<span class="tg-gift-rarity-chip rarity-pill ${app.overall.key}">${esc(rarityChip)}</span>` : ''}
           ${v.charUrl ? `<img class="tg-gift-char ${modeClass}" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />` : ''}
         </div>`;
     }
@@ -620,7 +735,7 @@
     }
 
 
-    async function removeSolidCornerBgFile(file, tol = 28) {
+    async function removeSolidCornerBgFile(file, tol = 34) {
       try {
         if (!file || !file.type || !file.type.startsWith('image/')) return file;
         const bitmap = await createImageBitmap(file);
@@ -632,37 +747,99 @@
         ctx.drawImage(bitmap, 0, 0);
         const img = ctx.getImageData(0, 0, w, h);
         const d = img.data;
-        const corners = [
-          0,
-          (w - 1) * 4,
-          (h - 1) * w * 4,
-          ((h - 1) * w + (w - 1)) * 4
-        ];
-        const bgColors = corners.map(idx => [d[idx], d[idx+1], d[idx+2], d[idx+3]]);
-        const isSolidCorner = bgColors.filter(c => c[3] > 240).length >= 3;
-        if (!isSolidCorner) return file;
-        const ref = bgColors.find(c => c[3] > 240) || [0,0,0,255];
-        const dist = (r, g, b) => Math.hypot(r - ref[0], g - ref[1], b - ref[2]);
+
+        // Sample border pixels around perimeter (every 2px) for robust background estimation
+        const samples = [];
+        for (let x = 0; x < w; x += 2) {
+          for (const y of [0, 1, h - 2, h - 1]) {
+            const i = (y * w + x) * 4;
+            if (d[i + 3] > 220) samples.push([d[i], d[i + 1], d[i + 2]]);
+          }
+        }
+        for (let y = 0; y < h; y += 2) {
+          for (const x of [0, 1, w - 2, w - 1]) {
+            const i = (y * w + x) * 4;
+            if (d[i + 3] > 220) samples.push([d[i], d[i + 1], d[i + 2]]);
+          }
+        }
+        if (samples.length < 16) return file;
+
+        // Median border color
+        const med = [0, 1, 2].map(ch => {
+          const arr = samples.map(s => s[ch]).sort((a, b) => a - b);
+          return arr[(arr.length / 2) | 0];
+        });
+        const borderMatches = samples.filter(s => Math.hypot(s[0]-med[0], s[1]-med[1], s[2]-med[2]) <= tol * 1.35).length;
+        if (borderMatches / samples.length < 0.55) return file;
+
+        const isDarkBg = (med[0] + med[1] + med[2]) / 3 < 55;
+        const isLightBg = (med[0] + med[1] + med[2]) / 3 > 215;
+
+        const colorDist = (i) => Math.hypot(d[i] - med[0], d[i + 1] - med[1], d[i + 2] - med[2]);
         const visited = new Uint8Array(w * h);
-        const stack = [];
-        const pushIfBg = (x, y) => {
+        const bgMask = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0, tail = 0;
+
+        const tryPush = (x, y) => {
           if (x < 0 || y < 0 || x >= w || y >= h) return;
           const p = y * w + x;
           if (visited[p]) return;
+          visited[p] = 1;
           const i = p * 4;
-          if (dist(d[i], d[i+1], d[i+2]) <= tol) {
-            visited[p] = 1;
-            stack.push(p);
+          const dist = colorDist(i);
+          const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
+          const ok = dist <= tol || (isDarkBg && lum <= 22) || (isLightBg && lum >= 242);
+          if (ok) {
+            bgMask[p] = 1;
+            queue[tail++] = p;
           }
         };
-        for (let x = 0; x < w; x++) { pushIfBg(x, 0); pushIfBg(x, h - 1); }
-        for (let y = 0; y < h; y++) { pushIfBg(0, y); pushIfBg(w - 1, y); }
-        while (stack.length) {
-          const p = stack.pop();
+
+        for (let x = 0; x < w; x++) { tryPush(x, 0); tryPush(x, h - 1); }
+        for (let y = 0; y < h; y++) { tryPush(0, y); tryPush(w - 1, y); }
+
+        while (head < tail) {
+          const p = queue[head++];
           const x = p % w, y = (p / w) | 0;
-          d[p * 4 + 3] = 0;
-          pushIfBg(x + 1, y); pushIfBg(x - 1, y); pushIfBg(x, y + 1); pushIfBg(x, y - 1);
+          tryPush(x + 1, y);
+          tryPush(x - 1, y);
+          tryPush(x, y + 1);
+          tryPush(x, y - 1);
         }
+
+        // Apply hard cutout + soft anti-aliased edge feathering (de-fringe)
+        for (let p = 0; p < w * h; p++) {
+          const i = p * 4;
+          if (bgMask[p]) {
+            d[i + 3] = 0;
+            continue;
+          }
+          const x = p % w, y = (p / w) | 0;
+          let touchesBg = false;
+          for (let dy = -1; dy <= 1 && !touchesBg; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = x + dx, ny = y + dy;
+              if (nx >= 0 && ny >= 0 && nx < w && ny < h && bgMask[ny * w + nx]) {
+                touchesBg = true;
+                break;
+              }
+            }
+          }
+          if (touchesBg) {
+            const dist = colorDist(i);
+            if (dist < tol * 2.2) {
+              const alphaRatio = Math.max(0, Math.min(1, (dist - tol * 0.6) / (tol * 1.6)));
+              d[i + 3] = Math.round(d[i + 3] * alphaRatio);
+              if (isDarkBg && alphaRatio < 0.85) {
+                d[i] = Math.max(0, d[i] - med[0] * (1 - alphaRatio));
+                d[i + 1] = Math.max(0, d[i + 1] - med[1] * (1 - alphaRatio));
+                d[i + 2] = Math.max(0, d[i + 2] - med[2] * (1 - alphaRatio));
+              }
+            }
+          }
+        }
+
         ctx.putImageData(img, 0, 0);
         const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
         if (!blob) return file;
@@ -1197,11 +1374,20 @@
 
     /* ===================== КАЗИНО ===================== */
     function renderCasinoPanel() {
-      document.getElementById('feed-title').textContent = 'Казино Room Zero';
-      document.getElementById('feed-subtitle').textContent = 'Испытай удачу — проигранные RZ идут в казну админов';
+      document.getElementById('feed-title').textContent = 'Казино и Синтез NFT Room Zero';
+      document.getElementById('feed-subtitle').textContent = 'Слоты, монетка, кости и совмещение 2–6 подарков в уникальный Fusion-эксклюзив';
       const panel = document.getElementById('casino-panel');
       const r = state.casinoLastResult;
       const icons = r?.icons || ['🍒', '7️⃣', '💎'];
+
+      if (!Array.isArray(state.fusionSelectedIds)) state.fusionSelectedIds = [];
+      const giftsMap = new Map(state.nftGifts.map((g) => [String(g.id), g]));
+      const myGifts = state.userGifts.filter((ug) => ug.owner_id === state.session.user.id && !ug.is_listed);
+      const selectedGifts = state.fusionSelectedIds.map(id => myGifts.find(ug => String(ug.id) === String(id))).filter(Boolean).slice(0, 6);
+      state.fusionSelectedIds = selectedGifts.map(ug => String(ug.id));
+
+      const fusionCount = selectedGifts.length;
+      const fusionChance = fusionCount < 2 ? 0 : Math.min(95, 25 + (fusionCount - 2) * 16);
 
       panel.innerHTML = `
         <div class="rz-card p-6 text-center space-y-5">
@@ -1219,6 +1405,53 @@
               <button type="button" data-play="coinflip" class="rz-btn py-2.5 text-xs font-semibold">🪙 Монетка</button>
               <button type="button" data-play="dice" class="rz-btn py-2.5 text-xs font-semibold">🎲 Кости</button>
             </div>
+          </div>
+        </div>
+
+        <div class="rz-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">⚗️ Синтез подарков (Fusion 2–6 шт.)</h3>
+              <p class="text-xs text-gray-400">Совместите от 2 до 6 ваших подарков, чтобы получить уникальный Fusion-подарок в едином тираже (не продаётся в магазине)</p>
+            </div>
+            <span class="rarity-pill mythic">Шанс синтеза: ${fusionChance}%</span>
+          </div>
+
+          <div class="fusion-slots-grid">
+            ${Array.from({ length: 6 }, (_, idx) => {
+              const ug = selectedGifts[idx];
+              if (!ug) return `<div class="fusion-slot"><span class="text-xs text-gray-500">Слот ${idx + 1}</span></div>`;
+              const g = giftsMap.get(String(ug.gift_id)) || {};
+              return `
+                <button type="button" data-remove-fusion="${esc(ug.id)}" class="fusion-slot filled" title="Убрать из синтеза">
+                  <img src="${esc(safeUrl(g.image_url))}" style="width:100%;height:72%;object-fit:cover;border-radius:8px;" />
+                  <span class="text-[10px] font-bold text-white truncate w-full">#${ug.serial_number}</span>
+                </button>`;
+            }).join('')}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs text-gray-300">Выбрано: <strong class="text-white">${fusionCount} / 6</strong> (нужно минимум 2)</div>
+            <div class="flex gap-2">
+              <button id="fusion-clear-btn" type="button" class="rz-btn px-3 py-1.5 text-xs">Очистить</button>
+              <button id="fusion-run-btn" type="button" ${fusionCount < 2 ? 'disabled' : ''} class="rz-accent-bg px-4 py-1.5 text-xs font-semibold">⚗️ Синтезировать</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 pt-2" style="border-top:1px solid var(--line-soft);">
+            ${myGifts.length ? myGifts.map((ug) => {
+              const g = giftsMap.get(String(ug.gift_id)) || {};
+              const picked = state.fusionSelectedIds.includes(String(ug.id));
+              const app = appraiseGiftRarity(g, ug.serial_number, ug.traits_json || null);
+              return `
+                <button type="button" data-toggle-fusion="${esc(ug.id)}" class="gift-card tier-${app.overall.key} ${picked ? 'selected-fusion' : ''} text-left" style="padding:0;">
+                  ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}`, app.overall.label)}
+                  <div class="p-2 w-full">
+                    <div class="text-[11px] font-bold text-white truncate">${esc(g.title || 'NFT')}</div>
+                    <div class="text-[10px] text-gray-400">${picked ? '✓ В синтезе' : 'Выбрать'}</div>
+                  </div>
+                </button>`;
+            }).join('') : '<div class="col-span-full text-xs text-gray-500 text-center py-3">У вас нет свободных подарков для синтеза (снимите их с продажи или купите в маркете).</div>'}
           </div>
         </div>`;
 
@@ -1248,6 +1481,71 @@
         };
         await loadAllData();
       }));
+
+      panel.querySelectorAll('[data-toggle-fusion]').forEach((btn) => btn.addEventListener('click', () => {
+        const id = String(btn.dataset.toggleFusion);
+        const idx = state.fusionSelectedIds.indexOf(id);
+        if (idx >= 0) state.fusionSelectedIds.splice(idx, 1);
+        else if (state.fusionSelectedIds.length < 6) state.fusionSelectedIds.push(id);
+        else return toast('Максимум 6 подарков для синтеза', true);
+        renderCasinoPanel();
+      }));
+      panel.querySelectorAll('[data-remove-fusion]').forEach((btn) => btn.addEventListener('click', () => {
+        state.fusionSelectedIds = state.fusionSelectedIds.filter(x => x !== String(btn.dataset.removeFusion));
+        renderCasinoPanel();
+      }));
+      document.getElementById('fusion-clear-btn')?.addEventListener('click', () => { state.fusionSelectedIds = []; renderCasinoPanel(); });
+      document.getElementById('fusion-run-btn')?.addEventListener('click', async () => {
+        if (selectedGifts.length < 2) return toast('Выберите от 2 до 6 подарков', true);
+        try {
+          const baseUg = selectedGifts[0];
+          const baseGift = giftsMap.get(String(baseUg.gift_id)) || {};
+          const v = pickUniqueGiftVariant(baseGift, Date.now(), baseUg.traits_json || null);
+          const success = Math.random() * 100 < fusionChance;
+          // Burn selected gifts
+          for (const ug of selectedGifts) {
+            const { error: dErr } = await sb.from('user_gifts').delete().eq('id', ug.id).eq('owner_id', state.session.user.id);
+            if (dErr) throw dErr;
+          }
+          state.fusionSelectedIds = [];
+          if (!success) {
+            toast('Синтез не удался — подарки сгорели в горне', true);
+            await loadAllData();
+            return;
+          }
+          // Create or reuse unified 1/1 Fusion collection gift (not sold in shop)
+          const fusionTitle = `Fusion: ${baseGift.title || 'Relic'}`;
+          let fusionGift = state.nftGifts.find(g => g.title === fusionTitle && g.rarity === 'mythic');
+          if (!fusionGift) {
+            const { data: created, error: cErr } = await sb.from('nft_gifts').insert({
+              title: fusionTitle,
+              price: 999999,
+              rarity: 'mythic',
+              total_supply: 1,
+              minted_count: 1,
+              is_active: false,
+              image_url: v.charUrl || baseGift.image_url || '',
+              traits_json: { characters: [v.charUrl || baseGift.image_url].filter(Boolean), backgrounds: [v.bgUrl].filter(Boolean), palettes: [4], is_fusion: true },
+              created_by: state.session.user.id,
+            }).select('*').single();
+            if (cErr) throw cErr;
+            fusionGift = created;
+          }
+          const { data: mintedUg, error: mErr } = await sb.from('user_gifts').insert({
+            gift_id: fusionGift.id,
+            owner_id: state.session.user.id,
+            serial_number: 1,
+            is_listed: false,
+            traits_json: { character_url: v.charUrl || baseGift.image_url, background_url: v.bgUrl, palette_idx: 4, angle: 135, is_fusion: true },
+          }).select('*').single();
+          if (mErr) throw mErr;
+          toast('Успешный синтез! Вы получили уникальный Fusion-подарок в едином тираже!');
+          await loadAllData();
+          openGiftInspector(fusionGift, mintedUg?.serial_number || 1, mintedUg?.traits_json || null, state.profile?.username || '');
+        } catch (err) {
+          toast(err.message || 'Ошибка синтеза', true);
+        }
+      });
     }
 
     async function togglePin(threadId, pinVal) {
@@ -1288,10 +1586,24 @@
             <div class="flex flex-wrap gap-2">${badges.length ? badges.map((b) => `<span class="rz-award-badge">★ ${esc(b.label)}</span>`).join('') : '<span class="text-xs text-gray-500">Пока нет наград</span>'}</div>
           </div>
           <div class="mt-4 pt-4" style="border-top:1px solid var(--line-soft);">
-            <div class="text-xs font-bold text-white mb-2">NFT Подарки (${theirGifts.length})</div>
-            <div class="flex flex-wrap gap-2">${theirGifts.length ? theirGifts.map((ug) => {
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="text-xs font-bold text-white">Коллекция NFT Подарков (${theirGifts.length})</div>
+              <div class="text-[11px] text-gray-400">Нажмите на подарок для авто-оценки фона, персонажа и комбинации</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">${theirGifts.length ? theirGifts.map((ug) => {
               const g = giftsMap.get(String(ug.gift_id)) || {};
-              return `<div class="flex items-center gap-2 px-2.5 py-1.5 text-xs" style="background:var(--bg);border:1px solid var(--line);border-radius:10px;"><img src="${esc(safeUrl(g.image_url))}" style="width:26px;height:26px;border-radius:6px;object-fit:cover;" /><span>${esc(g.title || 'NFT')} #${ug.serial_number}</span></div>`;
+              const app = appraiseGiftRarity(g, ug.serial_number, ug.traits_json || null);
+              return `
+                <button type="button" data-inspect-ug="${esc(ug.id)}" class="gift-card tier-${app.overall.key} text-left" style="padding:0;">
+                  ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}`, app.overall.label)}
+                  <div class="p-2.5 space-y-1.5 w-full">
+                    <div class="text-xs font-bold text-white truncate">${esc(g.title || 'NFT')}</div>
+                    <div class="flex flex-wrap gap-1">
+                      <span class="rarity-pill ${app.bg.key}" style="font-size:9px;padding:1px 6px;">Ф:${app.bg.label}</span>
+                      <span class="rarity-pill ${app.char.key}" style="font-size:9px;padding:1px 6px;">П:${app.char.label}</span>
+                    </div>
+                  </div>
+                </button>`;
             }).join('') : '<span class="text-xs text-gray-500">Подарков пока нет</span>'}</div>
           </div>
         </div>
@@ -1304,6 +1616,12 @@
       const dmBtn = document.getElementById('pv-dm-btn');
       if (dmBtn) dmBtn.addEventListener('click', async () => { state.dmPeerId = p.id; state.dmMobileChatOpen = true; state.activeView = 'dm'; await renderActiveView(); });
       wrap.querySelectorAll('[data-open-thread]').forEach((el) => el.addEventListener('click', async () => { state.activeThreadId = el.dataset.openThread; state.focusCommentId = null; state.activeView = 'thread'; await renderActiveView(); }));
+      wrap.querySelectorAll('[data-inspect-ug]').forEach((el) => el.addEventListener('click', () => {
+        const ug = theirGifts.find(x => String(x.id) === String(el.dataset.inspectUg));
+        if (!ug) return;
+        const g = giftsMap.get(String(ug.gift_id)) || {};
+        openGiftInspector(g, ug.serial_number, ug.traits_json || null, p.username);
+      }));
       sb.from('posts').select('id,thread_id,body,created_at').eq('author_id', p.id).order('created_at', { ascending: false }).limit(30).then(({ data: uComments }) => {
         const box = document.getElementById('profile-user-comments');
         if (!box) return;
@@ -1854,6 +2172,17 @@
       } catch (err) { toast(err.message || 'Ошибка сохранения', true); } finally { btn.disabled = false; }
     });
 
+
+    document.getElementById('close-gift-inspect')?.addEventListener('click', () => {
+      const m = document.getElementById('gift-inspect-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    });
+    document.getElementById('gift-inspect-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'gift-inspect-modal') {
+        e.currentTarget.classList.add('hidden'); e.currentTarget.classList.remove('flex');
+      }
+    });
+
     async function boot() {
       applyTheme(localStorage.getItem('rz_theme') || 'crimson');
       const { data } = await sb.auth.getSession();
@@ -1873,5 +2202,22 @@
 
     boot().catch((err) => { showScreen('auth-screen'); toast(err.message || 'Ошибка запуска', true); });
   </script>
+
+  <!-- Модалка осмотра подарка и авто-оценки редкости -->
+  <div id="gift-inspect-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 overflow-y-auto" style="background:rgba(0,0,0,0.78);backdrop-filter:blur(6px);">
+    <div class="rz-card w-full max-w-xl p-5 my-auto space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="gift-inspect-title" class="text-base font-bold text-white">NFT Подарок</h3>
+          <p id="gift-inspect-sub" class="text-xs text-gray-400"></p>
+        </div>
+        <button id="close-gift-inspect" type="button" class="rz-btn px-2.5 py-1 text-xs">✕</button>
+      </div>
+      <div id="gift-inspect-stage" class="rounded-2xl overflow-hidden border" style="border-color:var(--line);max-width:340px;margin:0 auto;width:100%;"></div>
+      <div id="gift-inspect-appraisal" class="grid grid-cols-1 gap-2 sm:grid-cols-3"></div>
+      <div id="gift-inspect-footer" class="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-gray-400" style="border-top:1px solid var(--line-soft);"></div>
+    </div>
+  </div>
+
 </body>
 </html>
