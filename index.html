@@ -161,10 +161,7 @@
     .tg-gift-holo { position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.18) 48%, rgba(103,232,249,0.22) 52%, rgba(244,114,182,0.18) 56%, transparent 68%); transform: translateX(-35%) rotate(12deg); animation: tgHolo 5.5s ease-in-out infinite; pointer-events: none; z-index: 2; mix-blend-mode: screen; }
     .tg-gift-particles { position: absolute; inset: 0; pointer-events: none; z-index: 2; background-image: radial-gradient(circle at 18% 24%, rgba(255,255,255,0.65) 0 1.4px, transparent 2px), radial-gradient(circle at 82% 28%, rgba(253,230,138,0.75) 0 1.6px, transparent 2.4px), radial-gradient(circle at 72% 78%, rgba(103,232,249,0.7) 0 1.3px, transparent 2px), radial-gradient(circle at 26% 74%, rgba(244,114,182,0.65) 0 1.5px, transparent 2.2px); animation: tgFloat 3.8s ease-in-out infinite alternate; }
     .tg-gift-char { position: relative; z-index: 3; width: 85%; height: 85%; object-fit: contain; border-radius: 0; background: transparent; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.55)); transition: transform 0.28s ease; }
-    .tg-gift-char.bg-keyed-dark { mix-blend-mode: lighten; }
-    .tg-gift-char.bg-keyed-light { mix-blend-mode: multiply; }
-    .tg-gift-char.cutout-light { mix-blend-mode: multiply; }
-    .tg-gift-char.cutout-dark { mix-blend-mode: screen; }
+    .tg-gift-char.bg-keyed-dark, .tg-gift-char.bg-keyed-light, .tg-gift-char.cutout-light, .tg-gift-char.cutout-dark { mix-blend-mode: normal; }
     .gift-card { position: relative; background: linear-gradient(180deg, rgba(25,30,40,0.96), rgba(12,14,18,0.98)); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
     .gift-card:hover { transform: translateY(-3px); border-color: var(--accent-border); box-shadow: 0 12px 28px rgba(0,0,0,0.45); }
     .gift-card.tier-mythic { border-color: rgba(251,191,36,0.72); box-shadow: 0 0 24px rgba(251,191,36,0.22); }
@@ -702,7 +699,7 @@
         ? `background-image:url('${esc(v.bgUrl)}');`
         : `background:radial-gradient(circle at 50% 30%, ${v.palette.accent}55, var(--panel2) 72%);`;
       const gradStyle = `background:linear-gradient(${v.angle}deg, ${v.palette.accent}66, rgba(12,14,18,0.18) 55%, rgba(255,255,255,0.22));`;
-      const modeClass = customTraits?.bg_mode === 'light' ? 'cutout-light' : customTraits?.bg_mode === 'dark' ? 'cutout-dark' : 'bg-keyed-dark';
+      const modeClass = '';
       return `
         <div class="tg-gift-stage">
           <div class="tg-gift-bg" style="${bgStyle}"></div>
@@ -2204,8 +2201,7 @@
           const bgUrls = document.getElementById('nft-bgs-urls').value.split('\n').map((s) => s.trim()).filter(Boolean);
 
           for (const f of charFiles) {
-            const keyedFile = await removeSolidCornerBgFile(f);
-            charUrls.push(await uploadMediaFile(keyedFile, 'gifts/chars'));
+            charUrls.push(await uploadMediaFile(f, 'gifts/chars'));
           }
           for (const f of bgFiles) bgUrls.push(await uploadMediaFile(f, 'gifts/bgs'));
 
