@@ -23,6 +23,9 @@
       --accent-text: #fb7185;
       --dm-out: rgba(225, 29, 72, 0.24);
       --dm-out-border: rgba(225, 29, 72, 0.42);
+      --gold: #fbbf24;
+      --gold-soft: rgba(251, 191, 36, 0.13);
+      --gold-border: rgba(251, 191, 36, 0.35);
     }
     html[data-theme="crimson"] { --accent: #e11d48; --accent-hover: #f43f5e; --accent-soft: rgba(225, 29, 72, 0.14); --accent-border: rgba(225, 29, 72, 0.35); --accent-text: #fb7185; --dm-out: rgba(225, 29, 72, 0.24); --dm-out-border: rgba(225, 29, 72, 0.42); }
     html[data-theme="cyber"] { --accent: #06b6d4; --accent-hover: #22d3ee; --accent-soft: rgba(6, 182, 212, 0.14); --accent-border: rgba(6, 182, 212, 0.35); --accent-text: #67e8f9; --dm-out: rgba(6, 182, 212, 0.22); --dm-out-border: rgba(6, 182, 212, 0.40); }
@@ -43,11 +46,39 @@
     .rz-accent-bg:hover { background: var(--accent-hover); }
     .rz-accent-soft { background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-text); }
     .rz-accent-text { color: var(--accent-text); }
+    .rz-gold-pill { display: inline-flex; align-items: center; gap: 5px; background: var(--gold-soft); border: 1px solid var(--gold-border); color: #fde68a; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
     .rz-pill-btn { background: rgba(255,255,255,0.04); border: 1px solid var(--line-soft); color: #cbd5e1; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 500; }
     .rz-award-badge { display: inline-flex; align-items: center; gap: 4px; background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.32); color: #fde68a; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600; }
+    .online-dot { width: 8px; height: 8px; border-radius: 999px; background: #10b981; box-shadow: 0 0 8px #10b981; display: inline-block; }
 
     .rz-banner-box { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); min-height: 116px; display: flex; align-items: center; justify-content: center; }
     .rz-banner-box img { width: 100%; max-height: 180px; object-fit: cover; display: block; }
+
+    /* Вкладки навигации вверху */
+    .top-nav-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .top-nav-tab { white-space: nowrap; padding: 7px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 600; border: 1px solid var(--line-soft); background: rgba(255,255,255,0.03); color: #cbd5e1; transition: all 0.15s ease; }
+    .top-nav-tab:hover { background: rgba(255,255,255,0.07); color: #fff; }
+    .top-nav-tab.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
+
+    /* Админ-вкладки */
+    .admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line-soft); padding-bottom: 12px; }
+    .admin-tab { padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; background: var(--bg); border: 1px solid var(--line-soft); color: #cbd5e1; }
+    .admin-tab.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
+
+    /* Карточки NFT подарков */
+    .gift-card { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.15s ease, border-color 0.15s ease; }
+    .gift-card:hover { transform: translateY(-2px); border-color: var(--accent-border); }
+    .gift-img-wrap { width: 100%; aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.07), transparent 65%), var(--panel2); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+    .gift-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .rarity-badge { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(12,14,18,0.82); border: 1px solid var(--line); }
+    .rarity-common { color: #cbd5e1; }
+    .rarity-rare { color: #67e8f9; border-color: rgba(34,211,238,0.45); }
+    .rarity-epic { color: #d8b4fe; border-color: rgba(192,132,252,0.5); }
+    .rarity-legendary { color: #fde68a; border-color: rgba(251,191,36,0.6); }
+
+    /* Казино */
+    .slot-reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 300px; margin: 0 auto; }
+    .slot-reel { height: 76px; border-radius: 14px; background: var(--bg); border: 1px solid var(--gold-border); display: flex; align-items: center; justify-content: center; font-size: 34px; box-shadow: inset 0 0 18px rgba(0,0,0,0.45); }
 
     .avatar-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; padding: 3px; background: rgba(148, 163, 184, 0.22); flex-shrink: 0; }
     .avatar-ring.ring-none { padding: 0; background: transparent; }
@@ -57,56 +88,24 @@
     .avatar-ring.ring-admin { padding: 4px; background: conic-gradient(from 0deg, #fb7185, #f59e0b, #c084fc, #fb7185); box-shadow: 0 0 24px rgba(225, 29, 72, 0.55); }
     .avatar-ring-badge { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 999px; font-size: 9px; font-weight: 800; letter-spacing: 0.06em; background: #0c0e12; color: var(--accent-text); border: 1px solid var(--accent-border); white-space: nowrap; pointer-events: none; }
 
-    /* Надёжный мессенджер ЛС (ПК + телефон) */
-    .dm-shell {
-      display: grid;
-      grid-template-columns: 280px minmax(0, 1fr);
-      height: 540px;
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      background: var(--panel);
-    }
-    .dm-sidebar {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      border-right: 1px solid var(--line);
-      background: rgba(12, 14, 18, 0.55);
-    }
+    /* ЛС */
+    .dm-shell { display: grid; grid-template-columns: 270px minmax(0, 1fr); height: 540px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); }
+    .dm-sidebar { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: rgba(12, 14, 18, 0.55); }
     .dm-chat-list { overflow-y: auto; flex: 1; min-height: 0; }
-    .dm-chat-item {
-      display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px;
-      background: transparent; border: 0; border-bottom: 1px solid var(--line-soft); text-align: left; color: #e2e8f0;
-    }
+    .dm-chat-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; background: transparent; border: 0; border-bottom: 1px solid var(--line-soft); text-align: left; color: #e2e8f0; }
     .dm-chat-item:hover { background: rgba(255,255,255,0.04); }
     .dm-chat-item.active { background: var(--accent-soft); }
-    .dm-chat-pane {
-      display: grid;
-      grid-template-rows: 58px minmax(0, 1fr) 66px;
-      min-width: 0;
-      min-height: 0;
-      height: 100%;
-    }
-    .dm-topbar {
-      display: flex; align-items: center; gap: 10px; padding: 0 14px;
-      background: var(--panel2); border-bottom: 1px solid var(--line-soft); min-width: 0;
-    }
-    .dm-feed {
-      overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0;
-      background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.02), transparent 45%), var(--bg);
-    }
-    .dm-bubble {
-      max-width: 78%; padding: 9px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.42;
-      white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal;
-    }
+    .dm-chat-pane { display: grid; grid-template-rows: 58px minmax(0, 1fr) 66px; min-width: 0; min-height: 0; height: 100%; }
+    .dm-topbar { display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--panel2); border-bottom: 1px solid var(--line-soft); min-width: 0; }
+    .dm-feed { overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; background: var(--bg); }
+    .dm-bubble { max-width: 78%; padding: 9px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
     .dm-bubble.mine { align-self: flex-end; background: var(--dm-out); border: 1px solid var(--dm-out-border); color: #f8fafc; border-bottom-right-radius: 4px; }
     .dm-bubble.theirs { align-self: flex-start; background: var(--panel2); border: 1px solid var(--line-soft); color: #e2e8f0; border-bottom-left-radius: 4px; }
     .dm-composer { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--panel); border-top: 1px solid var(--line-soft); }
     .dm-mobile-back { display: none; }
 
     @media (max-width: 767px) {
-      .dm-shell { grid-template-columns: minmax(0, 1fr); height: calc(100vh - 230px); min-height: 420px; }
+      .dm-shell { grid-template-columns: minmax(0, 1fr); height: calc(100vh - 250px); min-height: 400px; }
       .dm-shell.chat-open .dm-sidebar { display: none; }
       .dm-shell:not(.chat-open) .dm-chat-pane { display: none; }
       .dm-sidebar { border-right: 0; }
@@ -117,56 +116,41 @@
     .protected-media-wrap img { pointer-events: none; -webkit-user-drag: none; }
     .protected-watermark { position: absolute; inset: 0; pointer-events: none; display: grid; grid-template-columns: repeat(3, 1fr); place-items: center; transform: rotate(-18deg) scale(1.2); opacity: 0.2; font-size: 13px; font-weight: 700; color: #fff; }
 
-    .mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(19, 23, 31, 0.95); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+    .mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(19, 23, 31, 0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
     @media (max-width: 767px) {
-      .mobile-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-      body { padding-bottom: 76px; }
+      .mobile-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+      body { padding-bottom: 78px; }
       .desktop-header-actions { display: none !important; }
     }
 
     .hidden { display: none !important; }
-    .flex { display: flex; }
-    .grid { display: grid; }
+    .flex { display: flex; } .grid { display: grid; }
     .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
     .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .flex-1 { flex: 1 1 0%; }
-    .flex-wrap { flex-wrap: wrap; }
-    .items-center { align-items: center; }
-    .justify-between { justify-content: space-between; }
-    .justify-center { justify-content: center; }
-    .justify-end { justify-content: flex-end; }
-    .min-w-0 { min-width: 0; }
-    .fixed { position: fixed; }
-    .sticky { position: sticky; }
-    .inset-0 { inset: 0; }
-    .top-0 { top: 0; }
-    .bottom-4 { bottom: 16px; }
-    .right-4 { right: 16px; }
-    .z-30 { z-index: 30; }
-    .z-50 { z-index: 50; }
-    .overflow-y-auto { overflow-y: auto; }
-    .mx-auto { margin-left: auto; margin-right: auto; }
-    .my-auto { margin-top: auto; margin-bottom: auto; }
-    .ml-auto { margin-left: auto; }
-    .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-6 { margin-top: 24px; }
-    .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-6 { margin-bottom: 24px; }
+    .flex-1 { flex: 1 1 0%; } .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; } .justify-between { justify-content: space-between; } .justify-center { justify-content: center; } .justify-end { justify-content: flex-end; }
+    .min-w-0 { min-width: 0; } .fixed { position: fixed; } .sticky { position: sticky; }
+    .inset-0 { inset: 0; } .top-0 { top: 0; } .bottom-4 { bottom: 16px; } .right-4 { right: 16px; }
+    .z-30 { z-index: 30; } .z-50 { z-index: 50; }
+    .overflow-y-auto { overflow-y: auto; } .mx-auto { margin-left: auto; margin-right: auto; } .my-auto { margin-top: auto; margin-bottom: auto; } .ml-auto { margin-left: auto; }
+    .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-5 { margin-top: 20px; } .mt-6 { margin-top: 24px; }
+    .mb-1 { margin-bottom: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-6 { margin-bottom: 24px; }
     .p-2\.5 { padding: 10px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-5 { padding: 20px; } .p-6 { padding: 24px; } .p-8 { padding: 32px; }
     .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; }
     .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-1\.5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2\.5 { padding-top: 10px; padding-bottom: 10px; } .py-3 { padding-top: 12px; padding-bottom: 12px; } .py-6 { padding-top: 24px; padding-bottom: 24px; }
     .pt-3 { padding-top: 12px; } .pt-4 { padding-top: 16px; }
     .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .gap-4 { gap: 16px; } .gap-6 { gap: 24px; }
-    .space-y-1\.5 > * + * { margin-top: 6px; } .space-y-2 > * + * { margin-top: 8px; } .space-y-3 > * + * { margin-top: 12px; } .space-y-4 > * + * { margin-top: 16px; } .space-y-6 > * + * { margin-top: 24px; }
+    .space-y-1\.5 > * + * { margin-top: 6px; } .space-y-2 > * + * { margin-top: 8px; } .space-y-3 > * + * { margin-top: 12px; } .space-y-4 > * + * { margin-top: 16px; } .space-y-5 > * + * { margin-top: 20px; }
     .w-full { width: 100%; } .max-w-md { max-width: 448px; } .max-w-lg { max-width: 512px; } .max-w-sm { max-width: 384px; } .max-w-7xl { max-width: 1280px; }
-    .min-h-screen { min-height: 100vh; }
-    .h-9 { height: 36px; width: 36px; } .h-11 { height: 44px; width: 44px; }
-    .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; } .text-xl { font-size: 20px; }
+    .min-h-screen { min-height: 100vh; } .h-9 { height: 36px; width: 36px; } .h-11 { height: 44px; width: 44px; }
+    .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; } .text-lg { font-size: 18px; } .text-xl { font-size: 20px; }
     .font-semibold { font-weight: 600; } .font-bold { font-weight: 700; } .font-black { font-weight: 900; }
-    .text-white { color: #fff; } .text-gray-100 { color: #f3f4f6; } .text-gray-200 { color: #e5e7eb; } .text-gray-300 { color: #d1d5db; } .text-gray-400 { color: #9ca3af; } .text-gray-500 { color: #6b7280; }
+    .text-center { text-align: center; } .text-white { color: #fff; } .text-gray-100 { color: #f3f4f6; } .text-gray-200 { color: #e5e7eb; } .text-gray-300 { color: #d1d5db; } .text-gray-400 { color: #9ca3af; } .text-gray-500 { color: #6b7280; }
     .whitespace-pre-line { white-space: pre-line; } .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .object-cover { object-fit: cover; }
     .input-soft { width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 9px 12px; font-size: 13.5px; color: #f1f5f9; }
-    @media (min-width: 640px) { .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (min-width: 768px) { .md\:w-96 { width: 384px; } }
+    @media (min-width: 640px) { .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (min-width: 768px) { .md\:w-72 { width: 288px; } }
     @media (min-width: 1024px) { .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); } .lg\:col-span-4 { grid-column: span 4 / span 4; } .lg\:col-span-8 { grid-column: span 8 / span 8; } }
   </style>
 </head>
@@ -176,7 +160,7 @@
   <section id="ban-screen" class="hidden min-h-screen items-center justify-center p-6">
     <div class="rz-card w-full max-w-md p-8 text-center">
       <h1 class="text-xl font-bold text-white">Доступ заблокирован</h1>
-      <p class="mt-2 text-sm text-gray-400">Ваш аккаунт в Room Zero заблокирован администратором.</p>
+      <p id="ban-details" class="mt-2 text-sm text-gray-300">Ваш аккаунт в Room Zero заблокирован администратором.</p>
       <button id="ban-logout-btn" type="button" class="rz-accent-bg mt-6 w-full px-4 py-2.5 text-sm font-semibold">Выйти</button>
     </div>
   </section>
@@ -207,24 +191,41 @@
   </section>
 
   <div id="app-shell" class="hidden min-h-screen">
-    <header class="sticky top-0 z-30" style="background:rgba(19,23,31,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <button id="logo-home-btn" type="button" class="flex items-center gap-2.5 text-left" style="background:transparent;border:0;padding:0;">
-          <span class="rz-accent-bg flex h-9 w-9 items-center justify-center text-sm font-black">RZ</span>
-          <span class="text-base font-bold text-white">Room Zero</span>
-        </button>
+    <header class="sticky top-0 z-30" style="background:rgba(19,23,31,0.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);">
+      <div class="mx-auto max-w-7xl px-4 py-2.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <button id="logo-home-btn" type="button" class="flex items-center gap-2 text-left" style="background:transparent;border:0;padding:0;">
+              <span class="rz-accent-bg flex h-9 w-9 items-center justify-center text-sm font-black">RZ</span>
+              <span class="text-base font-bold text-white">Room Zero</span>
+            </button>
+            <span id="online-counter" class="rz-pill-btn flex items-center gap-1.5" title="Пользователи онлайн за последние 5 минут">
+              <span class="online-dot"></span><span>Онлайн: 1</span>
+            </span>
+          </div>
 
-        <div class="w-full md:w-96">
-          <input id="search-input" type="search" placeholder="Поиск по заголовкам и текстам..." class="input-soft" />
+          <div class="w-full md:w-72">
+            <input id="search-input" type="search" placeholder="Поиск по постам..." class="input-soft" style="padding:7px 11px;font-size:12.5px;" />
+          </div>
+
+          <div class="desktop-header-actions flex flex-wrap items-center gap-2">
+            <button id="btn-header-coins" type="button" class="rz-gold-pill" title="Открыть кошелёк RZ">🪙 <span id="header-coins-val">0</span> RZ</button>
+            <button id="btn-new-thread" type="button" class="rz-accent-bg px-3.5 py-1.5 text-xs font-semibold">+ Пост</button>
+            <button id="btn-dm" type="button" class="rz-btn px-3 py-1.5 text-xs font-semibold">ЛС</button>
+            <button id="btn-my-profile" type="button" class="rz-btn px-3 py-1.5 text-xs font-semibold">Профиль</button>
+            <button id="btn-admin" type="button" class="rz-accent-soft hidden px-3 py-1.5 text-xs font-semibold" style="border-radius:10px;">Админка</button>
+            <button id="btn-logout" type="button" class="rz-btn px-3 py-1.5 text-xs text-gray-400">Выйти</button>
+          </div>
         </div>
 
-        <div class="desktop-header-actions flex flex-wrap items-center gap-2">
-          <button id="btn-new-thread" type="button" class="rz-accent-bg px-3.5 py-2 text-xs font-semibold">+ Новый пост</button>
-          <button id="btn-my-profile" type="button" class="rz-btn px-3 py-2 text-xs font-semibold">Профиль</button>
-          <button id="btn-dm" type="button" class="rz-btn px-3 py-2 text-xs font-semibold">ЛС</button>
-          <button id="btn-admin" type="button" class="rz-accent-soft hidden px-3 py-2 text-xs font-semibold" style="border-radius:10px;">Админ-панель</button>
-          <button id="btn-logout" type="button" class="rz-btn px-3 py-2 text-xs text-gray-400">Выйти</button>
-        </div>
+        <!-- Разделённая верхняя навигация -->
+        <nav class="top-nav-tabs" id="top-nav-tabs">
+          <button type="button" class="top-nav-tab active" data-nav="feed">🏠 Лента</button>
+          <button type="button" class="top-nav-tab" data-nav="leaders">🏆 Лидеры и спонсоры</button>
+          <button type="button" class="top-nav-tab" data-nav="market">🎁 NFT Маркет</button>
+          <button type="button" class="top-nav-tab" data-nav="wallet">🪙 Кошелёк</button>
+          <button type="button" class="top-nav-tab" data-nav="casino">🎰 Казино</button>
+        </nav>
       </div>
     </header>
 
@@ -250,24 +251,28 @@
         <div id="feed-container" class="space-y-3"></div>
         <div id="thread-detail" class="hidden space-y-4"></div>
         <div id="profile-view" class="hidden space-y-4"></div>
+        <div id="leaders-panel" class="hidden space-y-4"></div>
+        <div id="market-panel" class="hidden space-y-4"></div>
+        <div id="wallet-panel" class="hidden space-y-4"></div>
+        <div id="casino-panel" class="hidden space-y-4"></div>
         <div id="dm-panel" class="hidden"></div>
-        <div id="admin-panel" class="rz-card hidden p-5 space-y-6"></div>
+        <div id="admin-panel" class="rz-card hidden p-5 space-y-4"></div>
       </section>
 
       <aside class="space-y-4 lg:col-span-4 min-w-0">
         <div id="profile-card" class="rz-card p-4"></div>
 
         <div class="rz-card p-4">
-          <h3 class="mb-2.5 text-sm font-bold text-white">Тема оформления</h3>
-          <div id="theme-picker" class="grid grid-cols-3 gap-2 text-xs"></div>
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Разделы форума</h3>
+            <button id="btn-all-feed" type="button" class="rz-pill-btn">Все</button>
+          </div>
+          <div id="categories-list" class="space-y-1.5"></div>
         </div>
 
         <div class="rz-card p-4">
-          <div class="mb-3 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-white">Разделы</h3>
-            <button id="btn-all-feed" type="button" class="rz-pill-btn">Главная</button>
-          </div>
-          <div id="categories-list" class="space-y-1.5"></div>
+          <h3 class="mb-2.5 text-sm font-bold text-white">Тема оформления</h3>
+          <div id="theme-picker" class="grid grid-cols-3 gap-2 text-xs"></div>
         </div>
 
         <div class="rz-card p-4 text-xs text-gray-400">
@@ -289,18 +294,18 @@
 
     <nav class="mobile-nav">
       <button id="m-feed" type="button" class="rz-btn py-2 text-xs font-semibold">Лента</button>
+      <button id="m-market" type="button" class="rz-btn py-2 text-xs font-semibold">NFT</button>
       <button id="m-new" type="button" class="rz-accent-bg py-2 text-xs font-semibold">+ Пост</button>
       <button id="m-dm" type="button" class="rz-btn py-2 text-xs font-semibold">ЛС</button>
       <button id="m-profile" type="button" class="rz-btn py-2 text-xs font-semibold">Профиль</button>
-      <button id="m-admin" type="button" class="rz-btn hidden py-2 text-xs font-semibold">Админ</button>
     </nav>
   </div>
 
-  <!-- Модалка поста -->
+  <!-- Модалка нового поста -->
   <div id="thread-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 overflow-y-auto" style="background:rgba(0,0,0,0.72);">
     <div class="rz-card w-full max-w-lg p-6 my-auto">
       <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Новый пост</h3>
+        <h3 class="text-base font-bold text-white">Новый пост (+5 RZ автору)</h3>
         <button id="close-thread-modal" type="button" class="rz-btn px-2.5 py-1 text-xs">✕</button>
       </div>
       <form id="thread-form" class="space-y-3">
@@ -376,11 +381,30 @@
     const state = {
       session: null, profile: null, profilesMap: new Map(),
       categories: [], banners: [], badgesByUser: new Map(),
-      settings: { rules_json: [] },
+      nftGifts: [], userGifts: [],
+      settings: { rules_json: [], transfer_fee_pct: 5 },
       selectedCategoryId: null, threads: [], likedThreadIds: new Set(), likeCountsByThread: new Map(),
       activeThreadId: null, activeProfileId: null, activeView: 'feed',
+      leadersTab: 'posts', marketTab: 'shop', adminTab: 'categories', adminSearch: '',
       dmPeerId: null, dmMobileChatOpen: false, dmSearch: '', searchQuery: '', authMode: 'login',
+      casinoLastResult: null,
     };
+
+    function isBanActive(untilTs) {
+      if (!untilTs) return false;
+      const ms = new Date(untilTs).getTime();
+      return !Number.isNaN(ms) && ms > Date.now();
+    }
+    function formatBanUntil(untilTs) {
+      if (!untilTs) return 'навсегда';
+      const ms = new Date(untilTs).getTime();
+      if (Number.isNaN(ms) || ms > 4102400000000) return 'навсегда';
+      return 'до ' + new Date(ms).toLocaleString('ru-RU');
+    }
+    function fmtCoins(v) {
+      const n = Number(v || 0);
+      return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.00$/, '');
+    }
 
     function applyTheme(themeKey) {
       const valid = THEMES.some((t) => t.key === themeKey) ? themeKey : 'crimson';
@@ -412,8 +436,24 @@
     function renderAuthorBadge(profile, clickable = true) {
       const name = esc(profile?.username || 'unknown');
       const badge = profile?.is_admin ? ' <span class="rz-accent-text" title="Администратор">✔</span>' : '';
-      if (clickable && profile?.id) return `<button type="button" data-open-profile="${esc(profile.id)}" style="background:transparent;border:0;padding:0;font-weight:600;color:#f1f5f9;">${name}${badge}</button>`;
-      return `<span style="font-weight:600;color:#f1f5f9;">${name}${badge}</span>`;
+      const sponsor = profile?.is_sponsor ? ' <span style="color:#fbbf24;" title="Спонсор">👑</span>' : '';
+      if (clickable && profile?.id) return `<button type="button" data-open-profile="${esc(profile.id)}" style="background:transparent;border:0;padding:0;font-weight:600;color:#f1f5f9;">${name}${badge}${sponsor}</button>`;
+      return `<span style="font-weight:600;color:#f1f5f9;">${name}${badge}${sponsor}</span>`;
+    }
+
+    function renderOnlineCounter() {
+      const now = Date.now();
+      const online = Array.from(state.profilesMap.values()).filter((p) => {
+        if (p.id === state.session?.user?.id) return true;
+        if (!p.last_seen_at) return false;
+        return (now - new Date(p.last_seen_at).getTime()) < 5 * 60 * 1000;
+      }).length;
+      document.getElementById('online-counter').innerHTML = `<span class="online-dot"></span><span>Онлайн: ${Math.max(1, online)}</span>`;
+    }
+
+    async function pingPresence() {
+      if (!state.session) return;
+      await sb.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', state.session.user.id);
     }
 
     function renderBanner() {
@@ -482,8 +522,14 @@
       }
     }
 
+    function calcPostCoins(thread) {
+      const likes = Number(state.likeCountsByThread.get(String(thread.id)) || 0);
+      const views = Number(thread.views_count || 0);
+      return Number((5 + likes * 2 + views * 0.2).toFixed(1));
+    }
+
     async function loadAllData() {
-      const [profilesRes, catsRes, threadsRes, likesRes, bannersRes, settingsRes, badgesRes] = await Promise.all([
+      const [profilesRes, catsRes, threadsRes, likesRes, bannersRes, settingsRes, badgesRes, giftsRes, ugRes] = await Promise.all([
         sb.from('profiles').select('*'),
         sb.from('categories').select('*').order('id', { ascending: true }),
         sb.from('threads').select('*').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }),
@@ -491,6 +537,8 @@
         sb.from('banners').select('*').order('id', { ascending: false }),
         sb.from('site_settings').select('*').eq('id', 1).maybeSingle(),
         sb.from('user_badges').select('*'),
+        sb.from('nft_gifts').select('*').order('created_at', { ascending: false }),
+        sb.from('user_gifts').select('*').order('acquired_at', { ascending: false }),
       ]);
       if (profilesRes.error) throw profilesRes.error;
       if (catsRes.error) throw catsRes.error;
@@ -499,7 +547,21 @@
       state.profilesMap.clear();
       for (const p of profilesRes.data || []) state.profilesMap.set(p.id, p);
       state.profile = state.profilesMap.get(state.session.user.id) || null;
-      if (state.profile?.is_banned) { showScreen('ban-screen'); return; }
+      if (state.profile?.is_banned) {
+        const untilMs = state.profile.banned_until ? new Date(state.profile.banned_until).getTime() : null;
+        if (untilMs && untilMs <= Date.now()) {
+          await sb.from('profiles').update({ is_banned: false, banned_until: null, ban_reason: null }).eq('id', state.profile.id);
+          state.profile.is_banned = false;
+          state.profile.banned_until = null;
+          state.profile.ban_reason = null;
+        } else {
+          const reasonTxt = state.profile.ban_reason ? `Причина: ${state.profile.ban_reason}. ` : '';
+          const untilTxt = untilMs ? `Блокировка до: ${new Date(untilMs).toLocaleString('ru-RU')}.` : 'Срок: навсегда.';
+          document.getElementById('ban-details').textContent = `${reasonTxt}${untilTxt}`;
+          showScreen('ban-screen');
+          return;
+        }
+      }
 
       state.categories = catsRes.data || [];
       state.threads = threadsRes.data || [];
@@ -511,6 +573,8 @@
         state.likeCountsByThread.set(k, (state.likeCountsByThread.get(k) || 0) + 1);
       }
       state.banners = bannersRes.error ? [] : (bannersRes.data || []);
+      state.nftGifts = giftsRes.error ? [] : (giftsRes.data || []);
+      state.userGifts = ugRes.error ? [] : (ugRes.data || []);
       if (settingsRes.data) state.settings = settingsRes.data;
 
       state.badgesByUser.clear();
@@ -520,13 +584,14 @@
         state.badgesByUser.set(b.user_id, arr);
       }
 
+      document.getElementById('header-coins-val').textContent = fmtCoins(state.profile?.rz_coins);
+      renderOnlineCounter();
       applyTheme(state.profile?.theme_key || localStorage.getItem('rz_theme') || 'crimson');
       renderBanner();
       renderRules();
 
       const isAdmin = Boolean(state.profile?.is_admin);
       document.getElementById('btn-admin').classList.toggle('hidden', !isAdmin);
-      document.getElementById('m-admin').classList.toggle('hidden', !isAdmin);
 
       renderProfileCard();
       renderCategories();
@@ -544,6 +609,7 @@
           <div class="min-w-0 flex-1">
             <div class="truncate text-sm">${renderAuthorBadge(p)}</div>
             <div class="text-xs text-gray-400">${p?.is_admin ? 'Администратор' : 'Участник'}</div>
+            <div class="mt-1"><span class="rz-gold-pill" style="font-size:11px;padding:2px 8px;">🪙 ${fmtCoins(p?.rz_coins)} RZ</span></div>
           </div>
         </div>
         ${badges.length ? `<div class="mt-3 flex flex-wrap gap-1.5">${badges.map((b) => `<span class="rz-award-badge">★ ${esc(b.label)}</span>`).join('')}</div>` : ''}
@@ -599,10 +665,10 @@
     }
 
     function switchMainPanels(view) {
-      for (const [v, id] of [['feed','feed-container'],['thread','thread-detail'],['profile','profile-view'],['dm','dm-panel'],['admin','admin-panel']]) {
-        document.getElementById(id).classList.toggle('hidden', v !== view);
-      }
+      const map = [['feed','feed-container'],['thread','thread-detail'],['profile','profile-view'],['leaders','leaders-panel'],['market','market-panel'],['wallet','wallet-panel'],['casino','casino-panel'],['dm','dm-panel'],['admin','admin-panel']];
+      for (const [v, id] of map) document.getElementById(id).classList.toggle('hidden', v !== view);
       document.getElementById('btn-back-feed').classList.toggle('hidden', view === 'feed');
+      document.querySelectorAll('#top-nav-tabs .top-nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.nav === view));
     }
 
     async function renderActiveView() {
@@ -610,6 +676,10 @@
       if (state.activeView === 'feed') renderFeed();
       else if (state.activeView === 'thread') await renderThreadDetail();
       else if (state.activeView === 'profile') await renderProfileView();
+      else if (state.activeView === 'leaders') renderLeadersPanel();
+      else if (state.activeView === 'market') renderMarketPanel();
+      else if (state.activeView === 'wallet') await renderWalletPanel();
+      else if (state.activeView === 'casino') renderCasinoPanel();
       else if (state.activeView === 'dm') await renderDmPanel();
       else if (state.activeView === 'admin') await renderAdminPanel();
     }
@@ -637,6 +707,7 @@
         const liked = state.likedThreadIds.has(String(t.id));
         const canDelete = state.profile?.is_admin || t.author_id === state.session.user.id;
         const badges = (state.badgesByUser.get(t.author_id) || []).slice(0, 2);
+        const earned = calcPostCoins(t);
         return `
           <article class="rz-card p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
@@ -654,9 +725,11 @@
             <p class="mt-1.5 whitespace-pre-line text-sm text-gray-300">${esc(t.body)}</p>
             ${renderMediaBlock(t.image_url, t.video_url, Boolean(cat?.is_restricted))}
             <div class="mt-3 flex flex-wrap items-center gap-2 pt-3 text-xs" style="border-top:1px solid var(--line-soft);">
-              <button type="button" data-like-thread="${esc(t.id)}" class="px-3 py-1 ${liked ? 'rz-accent-soft' : 'rz-btn'}" style="border-radius:9px;">▲ ${Number(state.likeCountsByThread?.get(String(t.id)) ?? t.likes_count ?? 0)}</button>
+              <button type="button" data-like-thread="${esc(t.id)}" class="px-3 py-1 ${liked ? 'rz-accent-soft' : 'rz-btn'}" style="border-radius:9px;">▲ ${Number(state.likeCountsByThread?.get(String(t.id)) ?? 0)}</button>
+              <span class="rz-pill-btn">👁 ${Number(t.views_count || 0)}</span>
+              <span class="rz-gold-pill" style="font-size:11px;padding:2px 8px;">🪙 ~${earned} RZ</span>
               <button type="button" data-open-thread="${esc(t.id)}" class="rz-btn px-3 py-1">Комментарии</button>
-              ${t.author_id !== state.session.user.id ? `<button type="button" data-dm-user="${esc(t.author_id)}" class="rz-btn px-3 py-1">Написать ЛС</button>` : ''}
+              ${t.author_id !== state.session.user.id ? `<button type="button" data-dm-user="${esc(t.author_id)}" class="rz-btn px-3 py-1">ЛС</button>` : ''}
               ${state.profile?.is_admin ? `<button type="button" data-pin-thread="${esc(t.id)}" data-pin-val="${!t.is_pinned}" class="rz-btn px-3 py-1">${t.is_pinned ? 'Открепить' : 'Закрепить'}</button>` : ''}
               ${canDelete ? `<button type="button" data-del-thread="${esc(t.id)}" class="rz-pill-btn ml-auto">Удалить</button>` : ''}
             </div>
@@ -669,6 +742,331 @@
       container.querySelectorAll('[data-dm-user]').forEach((el) => el.addEventListener('click', async () => { state.dmPeerId = el.dataset.dmUser; state.dmMobileChatOpen = true; state.activeView = 'dm'; await renderActiveView(); }));
       container.querySelectorAll('[data-pin-thread]').forEach((el) => el.addEventListener('click', () => togglePin(el.dataset.pinThread, el.dataset.pinVal === 'true')));
       container.querySelectorAll('[data-del-thread]').forEach((el) => el.addEventListener('click', () => deleteThread(el.dataset.delThread)));
+    }
+
+    /* ===================== ЛИДЕРЫ И СПОНСОРЫ ===================== */
+    function renderLeadersPanel() {
+      document.getElementById('feed-title').textContent = 'Лидеры и спонсоры';
+      document.getElementById('feed-subtitle').textContent = 'Рейтинги по постам, RZ коинам и официальные спонсоры Room Zero';
+      const panel = document.getElementById('leaders-panel');
+
+      const postCounts = new Map();
+      for (const t of state.threads) postCounts.set(t.author_id, (postCounts.get(t.author_id) || 0) + 1);
+      const users = Array.from(state.profilesMap.values());
+
+      const byPosts = [...users].sort((a, b) => (postCounts.get(b.id) || 0) - (postCounts.get(a.id) || 0)).slice(0, 20);
+      const byCoins = [...users].sort((a, b) => Number(b.rz_coins || 0) - Number(a.rz_coins || 0)).slice(0, 20);
+      const sponsors = users.filter((u) => u.is_sponsor);
+
+      let listHtml = '';
+      if (state.leadersTab === 'posts') {
+        listHtml = byPosts.map((u, idx) => `
+          <div class="rz-card flex items-center justify-between gap-3 p-3.5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-sm font-black ${idx < 3 ? 'rz-accent-text' : 'text-gray-400'}" style="width:24px;">#${idx + 1}</span>
+              ${renderFramedAvatar(u, 38, null, false)}
+              <div class="min-w-0"><div class="truncate text-sm">${renderAuthorBadge(u)}</div><div class="text-xs text-gray-400">${u.is_admin ? 'Администратор' : 'Участник'}</div></div>
+            </div>
+            <span class="rz-pill-btn font-bold">📝 ${postCounts.get(u.id) || 0} постов</span>
+          </div>`).join('');
+      } else if (state.leadersTab === 'coins') {
+        listHtml = byCoins.map((u, idx) => `
+          <div class="rz-card flex items-center justify-between gap-3 p-3.5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-sm font-black ${idx < 3 ? 'rz-accent-text' : 'text-gray-400'}" style="width:24px;">#${idx + 1}</span>
+              ${renderFramedAvatar(u, 38, null, false)}
+              <div class="min-w-0"><div class="truncate text-sm">${renderAuthorBadge(u)}</div><div class="text-xs text-gray-400">${u.is_admin ? 'Администратор' : 'Участник'}</div></div>
+            </div>
+            <span class="rz-gold-pill">🪙 ${fmtCoins(u.rz_coins)} RZ</span>
+          </div>`).join('');
+      } else {
+        listHtml = sponsors.length ? sponsors.map((u) => `
+          <div class="rz-card flex items-center justify-between gap-3 p-4" style="border-color:var(--gold-border);">
+            <div class="flex items-center gap-3 min-w-0">
+              ${renderFramedAvatar(u, 44, null, false)}
+              <div class="min-w-0">
+                <div class="truncate text-sm">${renderAuthorBadge(u)}</div>
+                <div class="text-xs text-gray-300 mt-1">${esc(u.sponsor_note || 'Официальный спонсор Room Zero')}</div>
+              </div>
+            </div>
+            <span class="rz-gold-pill">👑 Спонсор</span>
+          </div>`).join('') : `<div class="rz-card p-6 text-center text-sm text-gray-400">Список спонсоров пока пуст. Администраторы добавляют их в админ-панели.</div>`;
+      } else if (state.adminTab === 'bans') {
+        const filteredUsers = users.filter((u) => !q || (u.username || '').toLowerCase().includes(q));
+        const otherUsers = users.filter((u) => u.id !== state.session.user.id);
+        const banKinds = [
+          ['global', 'Глобальный бан (вход на сайт)'],
+          ['posting', 'Бан на публикацию постов'],
+          ['dm_first', 'Бан на написание сообщений первым в ЛС'],
+          ['wallet', 'Бан кошелька'],
+          ['transactions', 'Бан на транзакции'],
+          ['casino', 'Бан в казино'],
+          ['market', 'Бан на NFT-маркет'],
+        ];
+        const activeRows = filteredUsers.map((u) => {
+          const tags = [];
+          if (u.is_banned && (!u.banned_until || isBanActive(u.banned_until))) tags.push({ kind: 'global', label: `Глобальный (${formatBanUntil(u.banned_until)})` });
+          if (isBanActive(u.ban_posting_until)) tags.push({ kind: 'posting', label: `Посты (${formatBanUntil(u.ban_posting_until)})` });
+          if (isBanActive(u.ban_dm_first_until)) tags.push({ kind: 'dm_first', label: `1-е ЛС (${formatBanUntil(u.ban_dm_first_until)})` });
+          if (isBanActive(u.ban_wallet_until)) tags.push({ kind: 'wallet', label: `Кошелёк (${formatBanUntil(u.ban_wallet_until)})` });
+          if (isBanActive(u.ban_transactions_until)) tags.push({ kind: 'transactions', label: `Транзакции (${formatBanUntil(u.ban_transactions_until)})` });
+          if (isBanActive(u.ban_casino_until)) tags.push({ kind: 'casino', label: `Казино (${formatBanUntil(u.ban_casino_until)})` });
+          if (isBanActive(u.ban_market_until)) tags.push({ kind: 'market', label: `Маркет (${formatBanUntil(u.ban_market_until)})` });
+          if (!tags.length) return '';
+          return `<div class="p-3 space-y-2 text-xs" style="background:var(--bg);border-radius:10px;">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span><strong>${esc(u.username)}</strong>${u.ban_reason ? ` • <span class="text-gray-400">${esc(u.ban_reason)}</span>` : ''}</span>
+              <button type="button" data-lift-ban="${esc(u.id)}" data-lift-kind="all" class="rz-btn px-2.5 py-1 text-xs">Снять все</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${tags.map((t) => `<button type="button" data-lift-ban="${esc(u.id)}" data-lift-kind="${esc(t.kind)}" class="rz-pill-btn">✕ ${esc(t.label)}</button>`).join('')}
+            </div>
+          </div>`;
+        }).filter(Boolean).join('');
+
+        tabBody = `
+          <form id="ban-form" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <select id="ban-user" class="input-soft">
+              ${otherUsers.map((u) => `<option value="${esc(u.id)}">${esc(u.username)}</option>`).join('')}
+            </select>
+            <select id="ban-kind" class="input-soft">
+              ${banKinds.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}
+            </select>
+            <select id="ban-type" class="input-soft">
+              <option value="perm">Навсегда</option>
+              <option value="1">Временно: 1 час</option>
+              <option value="24">Временно: 24 часа (1 день)</option>
+              <option value="72">Временно: 3 дня</option>
+              <option value="168">Временно: 7 дней (неделя)</option>
+              <option value="720">Временно: 30 дней (месяц)</option>
+              <option value="custom">Своё количество часов...</option>
+            </select>
+            <input id="ban-custom-hours" type="number" min="1" placeholder="Кол-во часов (если выбрано своё)" class="input-soft hidden" />
+            <input id="ban-reason" type="text" placeholder="Причина бана (уйдёт участнику в ЛС)" class="input-soft sm:col-span-2" />
+            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold sm:col-span-2">Выдать бан и отправить в ЛС</button>
+          </form>
+          <div class="space-y-2 mt-4">
+            <h4 class="text-xs font-bold text-white">Активные баны и ограничения</h4>
+            ${activeRows || '<div class="text-xs text-gray-500">Активных банов нет.</div>'}
+          </div>`;
+      }
+
+      panel.innerHTML = `
+        <div class="admin-tabs">
+          <button type="button" data-ltab="posts" class="admin-tab ${state.leadersTab === 'posts' ? 'active' : ''}">📝 Топ по постам</button>
+          <button type="button" data-ltab="coins" class="admin-tab ${state.leadersTab === 'coins' ? 'active' : ''}">🪙 Топ по RZ коинам</button>
+          <button type="button" data-ltab="sponsors" class="admin-tab ${state.leadersTab === 'sponsors' ? 'active' : ''}">👑 Спонсоры</button>
+        </div>
+        <div class="space-y-2">${listHtml}</div>`;
+
+      bindProfileLinks(panel);
+      panel.querySelectorAll('[data-ltab]').forEach((b) => b.addEventListener('click', () => { state.leadersTab = b.dataset.ltab; renderLeadersPanel(); }));
+    }
+
+    /* ===================== NFT ПОДАРКИ И МАРКЕТ ===================== */
+    function renderMarketPanel() {
+      document.getElementById('feed-title').textContent = 'NFT Подарки и Маркет';
+      document.getElementById('feed-subtitle').textContent = 'Покупайте редкие подарки у форума и перепродавайте их другим участникам';
+      const panel = document.getElementById('market-panel');
+      const giftsMap = new Map(state.nftGifts.map((g) => [String(g.id), g]));
+
+      let content = '';
+      if (state.marketTab === 'shop') {
+        const active = state.nftGifts.filter((g) => g.is_active !== false);
+        content = active.length ? `<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">${active.map((g) => {
+          const soldOut = g.total_supply !== null && g.minted_count >= g.total_supply;
+          return `
+            <div class="gift-card">
+              <div class="gift-img-wrap">
+                <span class="rarity-badge rarity-${esc(g.rarity || 'common')}">${esc(g.rarity || 'common')}</span>
+                <img src="${esc(safeUrl(g.image_url))}" alt="${esc(g.title)}" />
+              </div>
+              <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="text-sm font-bold text-white truncate">${esc(g.title)}</div>
+                  <div class="text-xs text-gray-400 mt-1">${g.total_supply ? `Выпущено: ${g.minted_count}/${g.total_supply}` : `Выпущено: ${g.minted_count}`}</div>
+                </div>
+                <button type="button" data-buy-gift="${esc(g.id)}" ${soldOut ? 'disabled' : ''} class="rz-accent-bg w-full py-2 text-xs font-semibold">${soldOut ? 'Распродано' : `Купить за ${fmtCoins(g.price)} RZ`}</button>
+              </div>
+            </div>`;
+        }).join('')}</div>` : `<div class="rz-card p-6 text-center text-sm text-gray-400">В магазине пока нет подарков. Админы могут создать их в Админке → NFT Подарки.</div>`;
+      } else if (state.marketTab === 'p2p') {
+        const listed = state.userGifts.filter((ug) => ug.is_listed);
+        content = listed.length ? `<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">${listed.map((ug) => {
+          const g = giftsMap.get(String(ug.gift_id)) || {};
+          const owner = state.profilesMap.get(ug.owner_id);
+          const isMine = ug.owner_id === state.session.user.id;
+          return `
+            <div class="gift-card">
+              <div class="gift-img-wrap">
+                <span class="rarity-badge rarity-${esc(g.rarity || 'common')}">#${ug.serial_number}</span>
+                <img src="${esc(safeUrl(g.image_url))}" alt="${esc(g.title || 'NFT')}" />
+              </div>
+              <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="text-sm font-bold text-white truncate">${esc(g.title || 'Подарок')}</div>
+                  <div class="text-xs text-gray-400 truncate">Продавец: ${renderAuthorBadge(owner)}</div>
+                </div>
+                ${isMine
+                  ? `<button type="button" data-unlist-ug="${esc(ug.id)}" class="rz-btn w-full py-2 text-xs">Снять (${fmtCoins(ug.listing_price)} RZ)</button>`
+                  : `<button type="button" data-buy-market="${esc(ug.id)}" class="rz-accent-bg w-full py-2 text-xs font-semibold">Купить ${fmtCoins(ug.listing_price)} RZ</button>`}
+              </div>
+            </div>`;
+        }).join('')}</div>` : `<div class="rz-card p-6 text-center text-sm text-gray-400">На P2P-маркете пока нет лотов. Выставьте свой подарок из вкладки «Мои подарки».</div>`;
+      } else {
+        const mine = state.userGifts.filter((ug) => ug.owner_id === state.session.user.id);
+        content = mine.length ? `<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">${mine.map((ug) => {
+          const g = giftsMap.get(String(ug.gift_id)) || {};
+          return `
+            <div class="gift-card">
+              <div class="gift-img-wrap">
+                <span class="rarity-badge rarity-${esc(g.rarity || 'common')}">#${ug.serial_number}</span>
+                <img src="${esc(safeUrl(g.image_url))}" alt="${esc(g.title || 'NFT')}" />
+              </div>
+              <div class="p-3 space-y-2">
+                <div class="text-sm font-bold text-white truncate">${esc(g.title || 'Подарок')}</div>
+                ${ug.is_listed
+                  ? `<button type="button" data-unlist-ug="${esc(ug.id)}" class="rz-btn w-full py-2 text-xs">Снять с продажи (${fmtCoins(ug.listing_price)} RZ)</button>`
+                  : `<div class="flex gap-1.5"><input type="number" min="1" step="1" placeholder="Цена RZ" data-price-ug="${esc(ug.id)}" class="input-soft" style="padding:6px 8px;font-size:12px;" /><button type="button" data-list-ug="${esc(ug.id)}" class="rz-accent-bg px-2.5 text-xs font-semibold">Продать</button></div>`}
+              </div>
+            </div>`;
+        }).join('')}</div>` : `<div class="rz-card p-6 text-center text-sm text-gray-400">У вас пока нет NFT подарков. Купите первый в магазине!</div>`;
+      }
+
+      panel.innerHTML = `
+        <div class="admin-tabs">
+          <button type="button" data-mtab="shop" class="admin-tab ${state.marketTab === 'shop' ? 'active' : ''}">🛍 Магазин</button>
+          <button type="button" data-mtab="p2p" class="admin-tab ${state.marketTab === 'p2p' ? 'active' : ''}">♻️ P2P Маркет</button>
+          <button type="button" data-mtab="mine" class="admin-tab ${state.marketTab === 'mine' ? 'active' : ''}">🎁 Мои подарки</button>
+        </div>
+        ${content}`;
+
+      bindProfileLinks(panel);
+      panel.querySelectorAll('[data-mtab]').forEach((b) => b.addEventListener('click', () => { state.marketTab = b.dataset.mtab; renderMarketPanel(); }));
+      panel.querySelectorAll('[data-buy-gift]').forEach((b) => b.addEventListener('click', async () => {
+        if (isBanActive(state.profile?.ban_market_until)) return toast(`Бан на NFT-маркет (${formatBanUntil(state.profile.ban_market_until)})`, true);
+        const { error } = await sb.rpc('buy_nft_gift', { target_gift_id: b.dataset.buyGift });
+        if (error) return toast(error.message, true);
+        toast('NFT подарок куплен!'); await loadAllData();
+      }));
+      panel.querySelectorAll('[data-buy-market]').forEach((b) => b.addEventListener('click', async () => {
+        const { error } = await sb.rpc('buy_market_gift', { target_user_gift_id: b.dataset.buyMarket });
+        if (error) return toast(error.message, true);
+        toast('Подарок куплен на маркете!'); await loadAllData();
+      }));
+      panel.querySelectorAll('[data-list-ug]').forEach((b) => b.addEventListener('click', async () => {
+        const id = b.dataset.listUg;
+        const price = Number(panel.querySelector(`[data-price-ug="${id}"]`).value);
+        if (!price || price < 1) return toast('Укажите цену от 1 RZ', true);
+        const { error } = await sb.from('user_gifts').update({ is_listed: true, listing_price: price }).eq('id', id);
+        if (error) return toast(error.message, true);
+        toast('Лот выставлен на маркет'); await loadAllData();
+      }));
+      panel.querySelectorAll('[data-unlist-ug]').forEach((b) => b.addEventListener('click', async () => {
+        const { error } = await sb.from('user_gifts').update({ is_listed: false, listing_price: null }).eq('id', b.dataset.unlistUg);
+        if (error) return toast(error.message, true);
+        toast('Лот снят с продажи'); await loadAllData();
+      }));
+    }
+
+    /* ===================== КОШЕЛЁК И ПЕРЕВОДЫ ===================== */
+    async function renderWalletPanel() {
+      document.getElementById('feed-title').textContent = 'Кошелёк RZ';
+      const feePct = Number(state.settings?.transfer_fee_pct ?? 5);
+      document.getElementById('feed-subtitle').textContent = `Переводы участникам (комиссия ${feePct}% идёт в казну админа)`;
+      const panel = document.getElementById('wallet-panel');
+      const users = Array.from(state.profilesMap.values()).filter((u) => u.id !== state.session.user.id);
+
+      if (isBanActive(state.profile?.ban_wallet_until)) { panel.innerHTML = `<div class="rz-card p-6 text-center text-sm rz-accent-text">Кошелёк заблокирован (${esc(formatBanUntil(state.profile.ban_wallet_until))}).</div>`; return; }
+      const { data: txs } = await sb.from('coin_transactions').select('*').order('created_at', { ascending: false }).limit(20);
+
+      panel.innerHTML = `
+        <div class="rz-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-xs text-gray-400">Ваш баланс</div>
+            <div class="text-xl font-black text-white mt-1">🪙 ${fmtCoins(state.profile?.rz_coins)} RZ</div>
+          </div>
+          <div class="text-xs text-gray-400">
+            <div>• Новый пост: <strong class="text-gray-200">+5 RZ</strong></div>
+            <div>• Плюсик на посте: <strong class="text-gray-200">+2 RZ</strong></div>
+            <div>• Просмотр поста: <strong class="text-gray-200">+0.2 RZ</strong></div>
+          </div>
+        </div>
+        <div class="rz-card p-5 space-y-3">
+          <h3 class="text-sm font-bold text-white">Перевести RZ коины</h3>
+          <form id="transfer-form" class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <select id="tr-user" class="input-soft">${users.map((u) => `<option value="${esc(u.id)}">${esc(u.username)}</option>`).join('')}</select>
+            <input id="tr-amount" type="number" min="1" step="0.5" required placeholder="Сумма RZ" class="input-soft" />
+            <button type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Перевести (+${feePct}% ком.)</button>
+          </form>
+        </div>
+        <div class="rz-card p-5 space-y-2">
+          <h3 class="text-sm font-bold text-white">Последние операции</h3>
+          <div class="space-y-1.5">
+            ${(txs || []).length ? (txs || []).map((tx) => {
+              const incoming = tx.to_user_id === state.session.user.id;
+              return `<div class="flex items-center justify-between px-3 py-2 text-xs" style="background:var(--bg);border-radius:10px;">
+                <span class="text-gray-300 truncate">${esc(tx.note || tx.kind)}</span>
+                <span class="font-bold ${incoming ? '' : 'rz-accent-text'}" style="${incoming ? 'color:#34d399;' : ''}">${incoming ? '+' : '-'}${fmtCoins(tx.amount)} RZ</span>
+              </div>`;
+            }).join('') : '<div class="text-xs text-gray-500">Операций пока нет</div>'}
+          </div>
+        </div>`;
+
+      document.getElementById('transfer-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const recipient_id = document.getElementById('tr-user').value;
+        if (isBanActive(state.profile?.ban_transactions_until)) return toast(`Бан на транзакции (${formatBanUntil(state.profile.ban_transactions_until)})`, true);
+        const transfer_amount = Number(document.getElementById('tr-amount').value);
+        const { data, error } = await sb.rpc('transfer_rz_coins', { recipient_id, transfer_amount });
+        if (error) return toast(error.message, true);
+        toast(`Переведено ${data.sent} RZ (комиссия ${data.fee} RZ)`);
+        await loadAllData();
+      });
+    }
+
+    /* ===================== КАЗИНО ===================== */
+    function renderCasinoPanel() {
+      document.getElementById('feed-title').textContent = 'Казино Room Zero';
+      document.getElementById('feed-subtitle').textContent = 'Испытай удачу — проигранные RZ идут в казну админов';
+      const panel = document.getElementById('casino-panel');
+      const r = state.casinoLastResult;
+      const icons = r?.icons || ['🍒', '7️⃣', '💎'];
+
+      panel.innerHTML = `
+        <div class="rz-card p-6 text-center space-y-5">
+          <div><span class="rz-gold-pill">Баланс: 🪙 ${fmtCoins(state.profile?.rz_coins)} RZ</span></div>
+          <div class="slot-reels">
+            <div class="slot-reel">${icons[0]}</div>
+            <div class="slot-reel">${icons[1]}</div>
+            <div class="slot-reel">${icons[2]}</div>
+          </div>
+          ${r ? `<div class="text-sm font-bold" style="color:${r.won ? '#34d399' : '#fb7185'};">${r.text}</div>` : '<div class="text-xs text-gray-400">Выберите ставку и игру</div>'}
+          <div class="max-w-sm mx-auto space-y-3">
+            <input id="casino-bet" type="number" min="1" step="1" value="10" class="input-soft text-center font-bold" />
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-play="slots" class="rz-accent-bg py-2.5 text-xs font-semibold">🎰 Слоты</button>
+              <button type="button" data-play="coinflip" class="rz-btn py-2.5 text-xs font-semibold">🪙 Монетка</button>
+              <button type="button" data-play="dice" class="rz-btn py-2.5 text-xs font-semibold">🎲 Кости</button>
+            </div>
+          </div>
+        </div>`;
+
+      panel.querySelectorAll('[data-play]').forEach((btn) => btn.addEventListener('click', async () => {
+        if (isBanActive(state.profile?.ban_casino_until)) return toast(`Бан в казино (${formatBanUntil(state.profile.ban_casino_until)})`, true);
+        const bet_amount = Number(document.getElementById('casino-bet').value);
+        const game_type = btn.dataset.play;
+        const { data, error } = await sb.rpc('play_casino', { bet_amount, game_type });
+        if (error) return toast(error.message, true);
+        const pool = ['🍒','🍋','💎','7️⃣','👑','🔥'];
+        const iconsOut = data.won ? ['7️⃣','7️⃣','7️⃣'] : [pool[Math.floor(Math.random()*pool.length)], pool[Math.floor(Math.random()*pool.length)], pool[Math.floor(Math.random()*pool.length)]];
+        state.casinoLastResult = {
+          won: data.won,
+          icons: iconsOut,
+          text: data.won ? `Выигрыш! x${data.mult} (+${fmtCoins(data.net)} RZ)` : `Проигрыш: -${fmtCoins(bet_amount)} RZ ушли в казну админов`,
+        };
+        await loadAllData();
+      }));
     }
 
     async function togglePin(threadId, pinVal) {
@@ -684,6 +1082,9 @@
       if (!p) return;
       const badges = state.badgesByUser.get(p.id) || [];
       const userThreads = state.threads.filter((t) => t.author_id === p.id);
+      const giftsMap = new Map(state.nftGifts.map((g) => [String(g.id), g]));
+      const theirGifts = state.userGifts.filter((ug) => ug.owner_id === p.id);
+
       document.getElementById('feed-title').textContent = `Профиль: ${p.username}`;
       wrap.innerHTML = `
         <div class="rz-card p-6">
@@ -691,18 +1092,26 @@
             ${renderFramedAvatar(p, 88)}
             <div class="min-w-0 flex-1">
               <div class="text-xl">${renderAuthorBadge(p, false)}</div>
-              <div class="text-xs text-gray-400 mt-1">Рамка: ${esc(FRAME_LABELS[p.is_admin ? 'admin' : (p.active_frame || 'none')] || p.active_frame)}</div>
+              <div class="flex flex-wrap items-center gap-2 mt-1">
+                <span class="rz-gold-pill" style="font-size:11px;">🪙 ${fmtCoins(p.rz_coins)} RZ</span>
+                <span class="text-xs text-gray-400">Рамка: ${esc(FRAME_LABELS[p.is_admin ? 'admin' : (p.active_frame || 'none')] || p.active_frame)}</span>
+              </div>
               ${p.bio ? `<p class="mt-2 whitespace-pre-line text-sm text-gray-200">${esc(p.bio)}</p>` : ''}
             </div>
             ${p.id === state.session.user.id
-  ? '<button id="pv-edit-btn" type="button" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Редактировать</button>'
-  : `<button id="pv-dm-btn" type="button" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Написать в ЛС</button>`}
+              ? '<button id="pv-edit-btn" type="button" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Редактировать</button>'
+              : `<button id="pv-dm-btn" type="button" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Написать в ЛС</button>`}
           </div>
           <div class="mt-5 pt-4" style="border-top:1px solid var(--line-soft);">
-            <div class="text-xs font-bold text-white mb-2">Награды участника</div>
-            <div class="flex flex-wrap gap-2">
-              ${badges.length ? badges.map((b) => `<span class="rz-award-badge">★ ${esc(b.label)}</span>`).join('') : '<span class="text-xs text-gray-500">Пока нет наград</span>'}
-            </div>
+            <div class="text-xs font-bold text-white mb-2">Награды</div>
+            <div class="flex flex-wrap gap-2">${badges.length ? badges.map((b) => `<span class="rz-award-badge">★ ${esc(b.label)}</span>`).join('') : '<span class="text-xs text-gray-500">Пока нет наград</span>'}</div>
+          </div>
+          <div class="mt-4 pt-4" style="border-top:1px solid var(--line-soft);">
+            <div class="text-xs font-bold text-white mb-2">NFT Подарки (${theirGifts.length})</div>
+            <div class="flex flex-wrap gap-2">${theirGifts.length ? theirGifts.map((ug) => {
+              const g = giftsMap.get(String(ug.gift_id)) || {};
+              return `<div class="flex items-center gap-2 px-2.5 py-1.5 text-xs" style="background:var(--bg);border:1px solid var(--line);border-radius:10px;"><img src="${esc(safeUrl(g.image_url))}" style="width:26px;height:26px;border-radius:6px;object-fit:cover;" /><span>${esc(g.title || 'NFT')} #${ug.serial_number}</span></div>`;
+            }).join('') : '<span class="text-xs text-gray-500">Подарков пока нет</span>'}</div>
           </div>
         </div>
         <div class="space-y-3">
@@ -717,6 +1126,7 @@
 
     async function toggleLike(threadId) {
       const key = String(threadId);
+      const t = state.threads.find((x) => String(x.id) === key);
       if (state.likedThreadIds.has(key)) {
         const { error } = await sb.from('likes').delete().eq('thread_id', threadId).eq('user_id', state.session.user.id);
         if (error) return toast(error.message, true);
@@ -725,6 +1135,9 @@
         const { error } = await sb.from('likes').insert({ thread_id: threadId, user_id: state.session.user.id });
         if (error) return toast(error.message, true);
         state.likedThreadIds.add(key);
+        if (t && t.author_id !== state.session.user.id) {
+          await sb.rpc('admin_add_coins', { target_user_id: t.author_id, amount_to_add: 2, reason: 'Плюсик за пост' }).catch(() => {});
+        }
       }
       await loadAllData();
     }
@@ -741,6 +1154,7 @@
       const t = state.threads.find((x) => String(x.id) === String(state.activeThreadId));
       const wrap = document.getElementById('thread-detail');
       if (!t) return;
+      sb.rpc('increment_thread_view', { target_thread_id: t.id }).then(() => {});
       const catsMap = new Map(state.categories.map((c) => [String(c.id), c]));
       const cat = catsMap.get(String(t.category_id));
       const author = state.profilesMap.get(t.author_id);
@@ -748,7 +1162,7 @@
       document.getElementById('feed-title').textContent = t.title;
       wrap.innerHTML = `
         <article class="rz-card p-5">
-          <div class="flex items-center gap-2.5 text-xs text-gray-400">${renderFramedAvatar(author, 34, null, false)} ${renderAuthorBadge(author)} • ${new Date(t.created_at).toLocaleString('ru-RU')}</div>
+          <div class="flex items-center gap-2.5 text-xs text-gray-400">${renderFramedAvatar(author, 34, null, false)} ${renderAuthorBadge(author)} • ${new Date(t.created_at).toLocaleString('ru-RU')} • 👁 ${Number(t.views_count || 0) + 1}</div>
           <h1 class="mt-3 text-xl font-bold text-white">${esc(t.title)}</h1>
           <p class="mt-2 whitespace-pre-line text-sm text-gray-200">${esc(t.body)}</p>
           ${renderMediaBlock(t.image_url, t.video_url, Boolean(cat?.is_restricted))}
@@ -780,7 +1194,6 @@
         .filter((u) => u.id !== state.session.user.id && (!state.dmSearch || u.username.toLowerCase().includes(state.dmSearch.toLowerCase())));
       if (!state.dmPeerId && users.length) state.dmPeerId = users[0].id;
       const peer = state.profilesMap.get(state.dmPeerId);
-
       const { data: msgs } = state.dmPeerId
         ? await sb.from('messages').select('*').or(`and(sender_id.eq.${state.session.user.id},recipient_id.eq.${state.dmPeerId}),and(sender_id.eq.${state.dmPeerId},recipient_id.eq.${state.session.user.id})`).order('created_at', { ascending: true })
         : { data: [] };
@@ -792,14 +1205,7 @@
               <input id="dm-search" type="search" value="${esc(state.dmSearch)}" placeholder="Поиск чата..." class="input-soft" style="padding:7px 10px;font-size:12px;" />
             </div>
             <div class="dm-chat-list">
-              ${users.map((u) => `
-                <button type="button" data-dm-peer="${esc(u.id)}" class="dm-chat-item ${u.id === state.dmPeerId ? 'active' : ''}">
-                  ${renderFramedAvatar(u, 36, null, false)}
-                  <div class="min-w-0 flex-1">
-                    <div class="truncate text-sm font-semibold">${esc(u.username)}</div>
-                    <div class="text-xs text-gray-500">${u.is_admin ? 'Админ' : 'Участник'}</div>
-                  </div>
-                </button>`).join('')}
+              ${users.map((u) => `<button type="button" data-dm-peer="${esc(u.id)}" class="dm-chat-item ${u.id === state.dmPeerId ? 'active' : ''}">${renderFramedAvatar(u, 36, null, false)}<div class="min-w-0 flex-1"><div class="truncate text-sm font-semibold">${esc(u.username)}</div><div class="text-xs text-gray-500">${u.is_admin ? 'Админ' : 'Участник'}</div></div></button>`).join('')}
             </div>
           </div>
           <div class="dm-chat-pane">
@@ -808,10 +1214,7 @@
               ${peer ? `<button type="button" data-open-profile="${esc(peer.id)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left" style="background:transparent;border:0;padding:0;">${renderFramedAvatar(peer, 34, null, false)}<div class="min-w-0 flex-1"><div class="truncate text-sm font-bold text-white">${esc(peer.username)} <span class="text-xs font-normal rz-accent-text">→ профиль</span></div><div class="text-xs text-gray-400">${peer.is_admin ? 'Администратор' : 'Участник'}</div></div></button>` : '<span class="text-sm text-gray-400">Выберите собеседника</span>'}
             </div>
             <div id="dm-messages" class="dm-feed">
-              ${(msgs || []).length ? (msgs || []).map((m) => {
-                const mine = m.sender_id === state.session.user.id;
-                return `<div class="dm-bubble ${mine ? 'mine' : 'theirs'}">${esc(m.body)}<span style="display:block;font-size:10px;opacity:0.6;text-align:right;margin-top:3px;">${new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>`;
-              }).join('') : '<div class="text-center text-xs text-gray-500 my-auto">Напишите первое сообщение</div>'}
+              ${(msgs || []).length ? (msgs || []).map((m) => `<div class="dm-bubble ${m.sender_id === state.session.user.id ? 'mine' : 'theirs'}">${esc(m.body)}<span style="display:block;font-size:10px;opacity:0.6;text-align:right;margin-top:3px;">${new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('') : '<div class="text-center text-xs text-gray-500 my-auto">Напишите первое сообщение</div>'}
             </div>
             <form id="dm-form" class="dm-composer">
               <input id="dm-input" type="text" required placeholder="Сообщение..." class="input-soft flex-1" />
@@ -820,96 +1223,241 @@
           </div>
         </div>`;
 
-      const box = document.getElementById('dm-messages');
-      if (box) box.scrollTop = box.scrollHeight;
-
+      const box = document.getElementById('dm-messages'); if (box) box.scrollTop = box.scrollHeight;
       bindProfileLinks(panel);
       document.getElementById('dm-search').addEventListener('input', async (e) => { state.dmSearch = e.target.value; await renderDmPanel(); });
       document.getElementById('dm-back-list')?.addEventListener('click', async () => { state.dmMobileChatOpen = false; await renderDmPanel(); });
-      panel.querySelectorAll('[data-dm-peer]').forEach((btn) => btn.addEventListener('click', async () => {
-        state.dmPeerId = btn.dataset.dmPeer; state.dmMobileChatOpen = true; await renderDmPanel();
-      }));
+      panel.querySelectorAll('[data-dm-peer]').forEach((btn) => btn.addEventListener('click', async () => { state.dmPeerId = btn.dataset.dmPeer; state.dmMobileChatOpen = true; await renderDmPanel(); }));
       document.getElementById('dm-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const body = document.getElementById('dm-input').value.trim();
         if (!body || !state.dmPeerId) return;
+        const hasIncoming = (msgs || []).some((m) => m.sender_id === state.dmPeerId);
+        if (!hasIncoming && isBanActive(state.profile?.ban_dm_first_until)) return toast(`Бан на написание сообщений первым в ЛС (${formatBanUntil(state.profile.ban_dm_first_until)})`, true);
         const { error } = await sb.from('messages').insert({ sender_id: state.session.user.id, recipient_id: state.dmPeerId, body });
         if (error) return toast(error.message, true);
         await renderDmPanel();
       });
     }
 
+    /* ===================== УДОБНАЯ РАЗДЕЛЁННАЯ АДМИН-ПАНЕЛЬ ===================== */
     async function renderAdminPanel() {
       if (!state.profile?.is_admin) return;
       document.getElementById('feed-title').textContent = 'Админ-панель';
+      document.getElementById('feed-subtitle').textContent = 'Разделённое управление форумом, экономикой и NFT подарками';
       const panel = document.getElementById('admin-panel');
       const users = Array.from(state.profilesMap.values());
-      panel.innerHTML = `
-        <div class="space-y-3">
-          <h3 class="text-sm font-bold text-white">Баннер форума</h3>
-          <p class="text-xs text-gray-400">Рекомендуемое разрешение: <strong class="text-gray-200">1200×200 px</strong> (соотношение ~6:1, PNG/JPG/WEBP). Можно загрузить файл с устройства или указать ссылку.</p>
+      const q = state.adminSearch.trim().toLowerCase();
+
+      let tabBody = '';
+      if (state.adminTab === 'categories') {
+        const filteredCats = state.categories.filter((c) => !q || catTitle(c).toLowerCase().includes(q) || (c.slug || '').toLowerCase().includes(q));
+        tabBody = `
+          <form id="cat-create-form" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
+            <input id="cat-title" type="text" required placeholder="Название раздела" class="input-soft" />
+            <input id="cat-slug" type="text" required placeholder="slug" class="input-soft" />
+            <label class="flex items-center gap-2 px-3 py-2 text-xs text-gray-300" style="background:var(--bg);border-radius:10px;"><input id="cat-restricted" type="checkbox" /> LOCK</label>
+            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Создать раздел</button>
+          </form>
+          <div class="space-y-1.5 mt-3">
+            ${filteredCats.map((c) => `
+              <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs" style="background:var(--bg);border-radius:10px;">
+                <span class="truncate"><strong>${esc(catTitle(c))}</strong> <span class="text-gray-500">(${esc(c.slug || c.id)})</span> ${c.is_restricted ? '<span class="rz-pill-btn">LOCK</span>' : ''}</span>
+                <button type="button" data-del-cat="${esc(c.id)}" class="rz-pill-btn" style="color:#fb7185;">Удалить</button>
+              </div>`).join('')}
+          </div>`;
+      } else if (state.adminTab === 'economy') {
+        tabBody = `
+          <div class="space-y-3">
+            <h4 class="text-xs font-bold text-white">Выдать / списать RZ коины (себе или участнику)</h4>
+            <form id="admin-coins-form" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
+              <select id="ac-user" class="input-soft">
+                <option value="${esc(state.session.user.id)}">Я (${esc(state.profile.username)})</option>
+                ${users.filter((u) => u.id !== state.session.user.id).map((u) => `<option value="${esc(u.id)}">${esc(u.username)} (${fmtCoins(u.rz_coins)} RZ)</option>`).join('')}
+              </select>
+              <input id="ac-amount" type="number" step="1" required placeholder="+100 или -50" class="input-soft" />
+              <input id="ac-reason" type="text" placeholder="Причина" class="input-soft" />
+              <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Применить</button>
+            </form>
+          </div>
+          <div class="space-y-2 pt-4" style="border-top:1px solid var(--line-soft);">
+            <h4 class="text-xs font-bold text-white">Комиссия переводов и P2P-маркета (%)</h4>
+            <form id="admin-fee-form" class="flex gap-2 max-w-sm">
+              <input id="fee-pct-input" type="number" min="0" max="50" step="0.5" value="${Number(state.settings?.transfer_fee_pct ?? 5)}" class="input-soft" />
+              <button type="submit" class="rz-btn px-4 py-2 text-xs font-semibold">Сохранить</button>
+            </form>
+          </div>`;
+      } else if (state.adminTab === 'gifts') {
+        tabBody = `
+          <form id="nft-create-form" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <input id="nft-title" type="text" required placeholder="Название подарка" class="input-soft" />
+            <input id="nft-price" type="number" min="1" required placeholder="Цена в RZ" class="input-soft" />
+            <select id="nft-rarity" class="input-soft">
+              <option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option>
+            </select>
+            <input id="nft-supply" type="number" min="1" placeholder="Тираж (пусто = безлимит)" class="input-soft" />
+            <input id="nft-file" type="file" accept="image/*" class="input-soft" />
+            <input id="nft-url" type="url" placeholder="Или URL картинки" class="input-soft" />
+            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold sm:col-span-2">Создать NFT подарок</button>
+          </form>
+          <div class="space-y-1.5 mt-3">
+            ${state.nftGifts.map((g) => `<div class="flex items-center justify-between px-3 py-2 text-xs" style="background:var(--bg);border-radius:10px;"><span class="flex items-center gap-2 truncate"><img src="${esc(safeUrl(g.image_url))}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;" /><strong>${esc(g.title)}</strong> (${fmtCoins(g.price)} RZ)</span><button type="button" data-del-gift="${esc(g.id)}" class="rz-pill-btn" style="color:#fb7185;">Удалить</button></div>`).join('')}
+          </div>`;
+      } else if (state.adminTab === 'sponsors') {
+        tabBody = `
+          <form id="sponsor-form" class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <select id="sp-user" class="input-soft">${users.map((u) => `<option value="${esc(u.id)}">${esc(u.username)} ${u.is_sponsor ? '(спонсор)' : ''}</option>`).join('')}</select>
+            <input id="sp-note" type="text" placeholder="Подпись (например: Главный спонсор)" class="input-soft" />
+            <div class="flex gap-2">
+              <button type="submit" class="rz-accent-bg flex-1 py-2 text-xs font-semibold">Добавить</button>
+              <button type="button" id="sp-remove-btn" class="rz-btn px-3 py-2 text-xs">Снять</button>
+            </div>
+          </form>`;
+      } else if (state.adminTab === 'banners') {
+        tabBody = `
+          <p class="text-xs text-gray-400">Рекомендуемое разрешение: <strong class="text-gray-200">1200×200 px</strong></p>
           <form id="banner-form" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <input id="banner-title" type="text" placeholder="Подпись баннера" class="input-soft" />
             <input id="banner-file" type="file" accept="image/*" class="input-soft" />
-            <input id="banner-url" type="url" placeholder="Или URL баннера (если не выбран файл)" class="input-soft" />
-            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Загрузить и добавить баннер</button>
+            <input id="banner-url" type="url" placeholder="Или URL баннера" class="input-soft" />
+            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Добавить баннер</button>
           </form>
-          <div class="space-y-1.5">
+          <div class="space-y-1.5 mt-3">
             ${(state.banners || []).map((b) => `<div class="flex items-center justify-between px-3 py-2 text-xs" style="background:var(--bg);border-radius:10px;"><span class="truncate">${esc(b.title || 'Баннер')}</span><button type="button" data-del-banner="${b.id}" class="rz-pill-btn">Удалить</button></div>`).join('')}
-          </div>
-        </div>
-        <div class="space-y-3 pt-4" style="border-top:1px solid var(--line-soft);">
-          <h3 class="text-sm font-bold text-white">Награды и рамки участникам</h3>
+          </div>`;
+      } else if (state.adminTab === 'badges') {
+        tabBody = `
           <form id="frame-grant-form" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
             <select id="frame-user" class="input-soft">${users.map((u) => `<option value="${esc(u.id)}">${esc(u.username)}</option>`).join('')}</select>
             <select id="frame-code" class="input-soft">
               <option value="gold">Рамка: Золото</option><option value="neon">Рамка: Неон</option><option value="bronze">Рамка: Бронза</option><option value="none">Без смены рамки</option>
             </select>
-            <input id="frame-label" type="text" required placeholder="Название награды (например: Легенда)" class="input-soft" />
-            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Выдать награду</button>
-          </form>
-        </div>
-        <div class="space-y-2 pt-4" style="border-top:1px solid var(--line-soft);">
-          <h3 class="text-sm font-bold text-white">Разделы</h3>
-          <form id="cat-create-form" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
-            <input id="cat-title" type="text" required placeholder="Название" class="input-soft" />
-            <input id="cat-slug" type="text" required placeholder="slug" class="input-soft" />
-            <label class="flex items-center gap-2 px-3 py-2 text-xs text-gray-300" style="background:var(--bg);border-radius:10px;"><input id="cat-restricted" type="checkbox" /> LOCK</label>
-            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Создать</button>
-          </form>
-        </div>`;
+            <input id="frame-label" type="text" required placeholder="Название награды" class="input-soft" />
+            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Выдать</button>
+          </form>`;
+      }
 
-      document.getElementById('banner-form').addEventListener('submit', async (e) => {
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="admin-tabs" style="border:0;padding:0;">
+            <button type="button" data-atab="categories" class="admin-tab ${state.adminTab === 'categories' ? 'active' : ''}">📁 Разделы</button>
+            <button type="button" data-atab="economy" class="admin-tab ${state.adminTab === 'economy' ? 'active' : ''}">🪙 Экономика</button>
+            <button type="button" data-atab="gifts" class="admin-tab ${state.adminTab === 'gifts' ? 'active' : ''}">🎁 NFT Подарки</button>
+            <button type="button" data-atab="sponsors" class="admin-tab ${state.adminTab === 'sponsors' ? 'active' : ''}">👑 Спонсоры</button>
+            <button type="button" data-atab="banners" class="admin-tab ${state.adminTab === 'banners' ? 'active' : ''}">🖼 Баннеры</button>
+            <button type="button" data-atab="badges" class="admin-tab ${state.adminTab === 'badges' ? 'active' : ''}">★ Награды</button>
+            <button type="button" data-atab="bans" class="admin-tab ${state.adminTab === 'bans' ? 'active' : ''}">🚫 Баны</button>
+          </div>
+          <input id="admin-search" type="search" value="${esc(state.adminSearch)}" placeholder="Поиск в разделе..." class="input-soft" style="max-width:200px;padding:6px 10px;font-size:12px;" />
+        </div>
+        <div class="pt-3" style="border-top:1px solid var(--line-soft);">${tabBody}</div>`;
+
+      panel.querySelectorAll('[data-atab]').forEach((b) => b.addEventListener('click', () => { state.adminTab = b.dataset.atab; renderAdminPanel(); }));
+      document.getElementById('admin-search').addEventListener('input', (e) => { state.adminSearch = e.target.value; renderAdminPanel(); });
+
+      // Разделы: создание и удаление
+      document.getElementById('cat-create-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { error } = await sb.from('categories').insert({ title: document.getElementById('cat-title').value.trim(), slug: document.getElementById('cat-slug').value.trim().toLowerCase(), is_restricted: document.getElementById('cat-restricted').checked });
+        if (error) return toast(error.message, true);
+        toast('Раздел создан'); await loadAllData();
+      });
+      panel.querySelectorAll('[data-del-cat]').forEach((btn) => btn.addEventListener('click', async () => {
+        if (!confirm('Удалить этот раздел и все посты в нём?')) return;
+        const { error } = await sb.from('categories').delete().eq('id', btn.dataset.delCat);
+        if (error) return toast(error.message, true);
+        toast('Раздел удалён'); await loadAllData();
+      }));
+
+      // Экономика
+      document.getElementById('admin-coins-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { error } = await sb.rpc('admin_add_coins', {
+          target_user_id: document.getElementById('ac-user').value,
+          amount_to_add: Number(document.getElementById('ac-amount').value),
+          reason: document.getElementById('ac-reason').value.trim() || 'Админ-начисление',
+        });
+        if (error) return toast(error.message, true);
+        toast('Баланс обновлён'); await loadAllData();
+      });
+      document.getElementById('admin-fee-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { error } = await sb.from('site_settings').update({ transfer_fee_pct: Number(document.getElementById('fee-pct-input').value) }).eq('id', 1);
+        if (error) return toast(error.message, true);
+        toast('Комиссия сохранена'); await loadAllData();
+      });
+
+      // NFT Подарки
+      document.getElementById('nft-create-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          let image_url = document.getElementById('nft-url').value.trim();
+          const file = document.getElementById('nft-file').files?.[0];
+          if (file) image_url = await uploadMediaFile(file, 'gifts');
+          if (!image_url) return toast('Загрузите картинку или укажите URL', true);
+          const supplyVal = document.getElementById('nft-supply').value.trim();
+          const { error } = await sb.from('nft_gifts').insert({
+            title: document.getElementById('nft-title').value.trim(),
+            price: Number(document.getElementById('nft-price').value),
+            rarity: document.getElementById('nft-rarity').value,
+            total_supply: supplyVal ? Number(supplyVal) : null,
+            image_url, created_by: state.session.user.id,
+          });
+          if (error) throw error;
+          toast('NFT подарок создан!'); await loadAllData();
+        } catch (err) { toast(err.message || 'Ошибка создания подарка', true); }
+      });
+      panel.querySelectorAll('[data-del-gift]').forEach((btn) => btn.addEventListener('click', async () => {
+        const { error } = await sb.from('nft_gifts').delete().eq('id', btn.dataset.delGift);
+        if (error) return toast(error.message, true);
+        toast('Подарок удалён'); await loadAllData();
+      }));
+
+      // Спонсоры
+      document.getElementById('sponsor-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { error } = await sb.from('profiles').update({ is_sponsor: true, sponsor_note: document.getElementById('sp-note').value.trim() || 'Официальный спонсор Room Zero' }).eq('id', document.getElementById('sp-user').value);
+        if (error) return toast(error.message, true);
+        toast('Спонсор добавлен'); await loadAllData();
+      });
+      document.getElementById('sp-remove-btn')?.addEventListener('click', async () => {
+        const { error } = await sb.from('profiles').update({ is_sponsor: false, sponsor_note: null }).eq('id', document.getElementById('sp-user').value);
+        if (error) return toast(error.message, true);
+        toast('Статус спонсора снят'); await loadAllData();
+      });
+
+      // Баннеры
+      document.getElementById('banner-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
           let imageUrl = document.getElementById('banner-url').value.trim();
           const file = document.getElementById('banner-file').files?.[0];
           if (file) imageUrl = await uploadMediaFile(file, 'banners');
-          if (!imageUrl) return toast('Выберите файл или укажите URL баннера', true);
+          if (!imageUrl) return toast('Выберите файл или укажите URL', true);
           const { error } = await sb.from('banners').insert({ title: document.getElementById('banner-title').value.trim() || 'Баннер', image_url: imageUrl, season_tag: 'all', created_by: state.session.user.id });
           if (error) throw error;
           toast('Баннер добавлен'); await loadAllData();
-        } catch (err) { toast(err.message || 'Ошибка загрузки баннера', true); }
+        } catch (err) { toast(err.message || 'Ошибка', true); }
       });
       panel.querySelectorAll('[data-del-banner]').forEach((btn) => btn.addEventListener('click', async () => {
         const { error } = await sb.from('banners').delete().eq('id', btn.dataset.delBanner);
         if (error) return toast(error.message, true);
         toast('Баннер удалён'); await loadAllData();
       }));
-      document.getElementById('frame-grant-form').addEventListener('submit', async (e) => {
+
+      // Награды
+      document.getElementById('frame-grant-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const uid = document.getElementById('frame-user').value;
         const code = document.getElementById('frame-code').value;
         const label = document.getElementById('frame-label').value.trim();
         const badgeAttempts = [
-          { user_id: uid, label, code: `award_${Date.now()}`, granted_by: state.session.user.id },
           { user_id: uid, label, granted_by: state.session.user.id },
-          { user_id: uid, label, title: label },
           { user_id: uid, label },
         ];
         let bErr = null;
-        for (const payload of badgeAttempts) {
-          const res = await sb.from('user_badges').insert(payload);
+        for (const p of badgeAttempts) {
+          const res = await sb.from('user_badges').insert(p);
           bErr = res.error;
           if (!bErr) break;
         }
@@ -920,12 +1468,49 @@
         }
         toast('Награда выдана'); await loadAllData();
       });
-      document.getElementById('cat-create-form').addEventListener('submit', async (e) => {
+
+      // Баны (навсегда или временно + авто-ЛС от админа)
+      const banTypeSel = document.getElementById('ban-type');
+      const banCustomInp = document.getElementById('ban-custom-hours');
+      if (banTypeSel && banCustomInp) {
+        banTypeSel.addEventListener('change', () => {
+          banCustomInp.classList.toggle('hidden', banTypeSel.value !== 'custom');
+        });
+      }
+      document.getElementById('ban-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const { error } = await sb.from('categories').insert({ title: document.getElementById('cat-title').value.trim(), slug: document.getElementById('cat-slug').value.trim().toLowerCase(), is_restricted: document.getElementById('cat-restricted').checked });
+        const uid = document.getElementById('ban-user').value;
+        const ban_kind = document.getElementById('ban-kind').value;
+        const typeVal = document.getElementById('ban-type').value;
+        const reason = document.getElementById('ban-reason').value.trim() || 'Нарушение правил';
+        let duration_hours = null;
+        if (typeVal === 'custom') {
+          const ch = Number(document.getElementById('ban-custom-hours').value);
+          if (!ch || ch < 1) return toast('Укажите количество часов (от 1)', true);
+          duration_hours = ch;
+        } else if (typeVal !== 'perm') {
+          duration_hours = Number(typeVal);
+        }
+        const { error } = await sb.rpc('admin_apply_ban', {
+          target_user_id: uid,
+          ban_kind,
+          duration_hours,
+          reason,
+        });
         if (error) return toast(error.message, true);
-        toast('Раздел создан'); await loadAllData();
+        toast('Бан выдан, уведомление отправлено в ЛС');
+        await loadAllData();
       });
+      panel.querySelectorAll('[data-lift-ban]').forEach((btn) => btn.addEventListener('click', async () => {
+        const { error } = await sb.rpc('admin_lift_ban', {
+          target_user_id: btn.dataset.liftBan,
+          ban_kind: btn.dataset.liftKind || 'all',
+          note: null,
+        });
+        if (error) return toast(error.message, true);
+        toast('Ограничение снято, уведомление отправлено в ЛС');
+        await loadAllData();
+      }));
     }
 
     document.getElementById('btn-edit-rules').addEventListener('click', () => {
@@ -970,7 +1555,13 @@
     document.getElementById('btn-my-profile').addEventListener('click', async () => { state.activeProfileId = state.session.user.id; state.activeView = 'profile'; await renderActiveView(); });
     document.getElementById('btn-dm').addEventListener('click', async () => { state.dmMobileChatOpen = false; state.activeView = 'dm'; await renderActiveView(); });
     document.getElementById('btn-admin').addEventListener('click', async () => { state.activeView = 'admin'; await renderActiveView(); });
+    document.getElementById('btn-header-coins').addEventListener('click', async () => { state.activeView = 'wallet'; await renderActiveView(); });
     document.getElementById('search-input').addEventListener('input', (e) => { state.searchQuery = e.target.value; if (state.activeView === 'feed') renderFeed(); });
+
+    document.querySelectorAll('#top-nav-tabs .top-nav-tab').forEach((btn) => btn.addEventListener('click', async () => {
+      state.activeView = btn.dataset.nav;
+      await renderActiveView();
+    }));
 
     const openThreadModal = () => { const m = document.getElementById('thread-modal'); m.classList.remove('hidden'); m.classList.add('flex'); };
     const closeThreadModal = () => { const m = document.getElementById('thread-modal'); m.classList.add('hidden'); m.classList.remove('flex'); };
@@ -979,10 +1570,10 @@
     document.getElementById('cancel-thread-modal').addEventListener('click', closeThreadModal);
 
     document.getElementById('m-feed').addEventListener('click', goFeed);
+    document.getElementById('m-market').addEventListener('click', async () => { state.activeView = 'market'; await renderActiveView(); });
     document.getElementById('m-new').addEventListener('click', openThreadModal);
     document.getElementById('m-dm').addEventListener('click', async () => { state.dmMobileChatOpen = false; state.activeView = 'dm'; await renderActiveView(); });
     document.getElementById('m-profile').addEventListener('click', async () => { state.activeProfileId = state.session.user.id; state.activeView = 'profile'; await renderActiveView(); });
-    document.getElementById('m-admin').addEventListener('click', async () => { state.activeView = 'admin'; await renderActiveView(); });
 
     const logout = async () => { await sb.auth.signOut(); };
     document.getElementById('btn-logout').addEventListener('click', logout);
@@ -991,6 +1582,7 @@
     document.getElementById('thread-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('thread-submit-btn'); btn.disabled = true;
+      if (isBanActive(state.profile?.ban_posting_until)) { btn.disabled = false; return toast(`Бан на публикацию постов (${formatBanUntil(state.profile.ban_posting_until)})`, true); }
       try {
         let image_url = document.getElementById('thread-image').value.trim() || null;
         let video_url = document.getElementById('thread-video').value.trim() || null;
@@ -1003,22 +1595,10 @@
           body: document.getElementById('thread-body').value.trim(),
           image_url, video_url,
         };
-        const threadAttempts = [
-          basePayload,
-          { ...basePayload, is_seasonal: false, season_tag: 'none' },
-          { category_id: basePayload.category_id, author_id: basePayload.author_id, title: basePayload.title, body: basePayload.body },
-        ];
-        let error = null;
-        for (const p of threadAttempts) {
-          const res = await sb.from('threads').insert(p);
-          error = res.error;
-          if (!error) break;
-          const msg = String(error.message || '').toLowerCase();
-          const isSchemaOrCol = msg.includes('schema cache') || msg.includes('does not exist') || msg.includes('column');
-          if (!isSchemaOrCol) break;
-        }
+        const { error } = await sb.from('threads').insert(basePayload);
         if (error) throw error;
-        document.getElementById('thread-form').reset(); closeThreadModal(); toast('Пост опубликован'); await loadAllData();
+        await sb.rpc('admin_add_coins', { target_user_id: state.session.user.id, amount_to_add: 5, reason: 'Создание поста' }).catch(() => {});
+        document.getElementById('thread-form').reset(); closeThreadModal(); toast('Пост опубликован (+5 RZ)'); await loadAllData();
       } catch (err) { toast(err.message || 'Ошибка публикации', true); } finally { btn.disabled = false; }
     });
 
@@ -1043,13 +1623,16 @@
       const { data } = await sb.auth.getSession();
       state.session = data.session;
       if (!state.session) { showScreen('auth-screen'); return; }
-      showScreen('app-shell'); await loadAllData();
+      showScreen('app-shell');
+      await pingPresence();
+      await loadAllData();
+      setInterval(() => { pingPresence(); }, 60000);
     }
 
     sb.auth.onAuthStateChange(async (_event, session) => {
       state.session = session;
       if (!session) { showScreen('auth-screen'); return; }
-      showScreen('app-shell'); await loadAllData();
+      showScreen('app-shell'); await pingPresence(); await loadAllData();
     });
 
     boot().catch((err) => { showScreen('auth-screen'); toast(err.message || 'Ошибка запуска', true); });
