@@ -160,7 +160,7 @@
     .tg-gift-rays { position: absolute; inset: -30%; background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.18) 22deg, transparent 56deg, rgba(255,255,255,0.14) 125deg, transparent 180deg, rgba(255,255,255,0.22) 255deg, transparent 360deg); animation: tgSpin 14s linear infinite; pointer-events: none; opacity: 0.72; }
     .tg-gift-holo { position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.18) 48%, rgba(103,232,249,0.22) 52%, rgba(244,114,182,0.18) 56%, transparent 68%); transform: translateX(-35%) rotate(12deg); animation: tgHolo 5.5s ease-in-out infinite; pointer-events: none; z-index: 2; mix-blend-mode: screen; }
     .tg-gift-particles { position: absolute; inset: 0; pointer-events: none; z-index: 2; background-image: radial-gradient(circle at 18% 24%, rgba(255,255,255,0.65) 0 1.4px, transparent 2px), radial-gradient(circle at 82% 28%, rgba(253,230,138,0.75) 0 1.6px, transparent 2.4px), radial-gradient(circle at 72% 78%, rgba(103,232,249,0.7) 0 1.3px, transparent 2px), radial-gradient(circle at 26% 74%, rgba(244,114,182,0.65) 0 1.5px, transparent 2.2px); animation: tgFloat 3.8s ease-in-out infinite alternate; }
-    .tg-gift-char { position: relative; z-index: 3; width: 85%; height: 85%; object-fit: contain; border-radius: 0; background: transparent; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.55)); transition: transform 0.28s ease; }
+    .tg-gift-char { position: relative; z-index: 3; width: 100%; height: 100%; object-fit: contain; border-radius: 0; background: transparent; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.55)); transition: transform 0.28s ease; }
     .tg-gift-char.bg-keyed-dark, .tg-gift-char.bg-keyed-light, .tg-gift-char.cutout-light, .tg-gift-char.cutout-dark { mix-blend-mode: normal; }
     .gift-card { position: relative; background: linear-gradient(180deg, rgba(25,30,40,0.96), rgba(12,14,18,0.98)); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
     .gift-card:hover { transform: translateY(-3px); border-color: var(--accent-border); box-shadow: 0 12px 28px rgba(0,0,0,0.45); }
@@ -457,6 +457,33 @@
       return { chars, bgs, palettes };
     }
 
+    function collectFallbackBgUrl(gift, absH, customTraits) {
+      const { bgs } = parseGiftAssets(gift);
+      if (bgs.length) return safeUrl(bgs[(absH >> 3) % bgs.length]);
+      const allGifts = Array.isArray(state?.nftGifts) ? state.nftGifts : [];
+      const bgPool = [];
+      for (const g of allGifts) {
+        const assets = parseGiftAssets(g);
+        for (const u of assets.bgs) {
+          const su = safeUrl(u);
+          if (su) bgPool.push({ url: su, gid: String(g.id || '') });
+        }
+      }
+      if (bgPool.length) {
+        const charGid = String(customTraits?.char_source_gift_id || gift?.id || '');
+        const crossPool = bgPool.filter(x => x.gid && x.gid !== charGid);
+        const pool = crossPool.length ? crossPool : bgPool;
+        return pool[(absH >> 3) % pool.length].url;
+      }
+      // Last-resort fallback: use another collection's image_url as background so fusion never has an empty bg
+      const fallbackImgs = allGifts
+        .filter(g => String(g.id || '') !== String(gift?.id || ''))
+        .map(g => safeUrl(g.image_url))
+        .filter(Boolean);
+      if (fallbackImgs.length) return fallbackImgs[(absH >> 3) % fallbackImgs.length];
+      return '';
+    }
+
     function pickUniqueGiftVariant(gift, serialNumber = 1, customTraits = null) {
       const { chars, bgs, palettes } = parseGiftAssets(gift);
       const seedBase = String(gift?.id || gift?.title || 'rz') + ':' + String(serialNumber || 1);
@@ -465,12 +492,16 @@
       const absH = Math.abs(hash);
 
       const charUrl = safeUrl(customTraits?.character_url || chars[absH % Math.max(1, chars.length)] || gift?.image_url || '');
-      const bgUrl = safeUrl(customTraits?.background_url || (bgs.length ? bgs[(absH >> 3) % bgs.length] : ''));
+      let bgUrl = safeUrl(customTraits?.background_url || (bgs.length ? bgs[(absH >> 3) % bgs.length] : ''));
+      const isFusion = Boolean(customTraits?.is_fusion || gift?.rarity === 'mythic' || customTraits?.is_cross_collection);
+      if (!bgUrl && isFusion) {
+        bgUrl = collectFallbackBgUrl(gift, absH, customTraits);
+      }
       const palIdx = typeof customTraits?.palette_idx === 'number' ? customTraits.palette_idx : ((absH >> 6) % TG_PALETTES.length);
       const palette = TG_PALETTES[palIdx] || TG_PALETTES[0];
       const angle = typeof customTraits?.angle === 'number' ? customTraits.angle : (110 + (absH % 140));
       const charIdx = chars.length ? ((chars.indexOf(charUrl) >= 0 ? chars.indexOf(charUrl) : (absH % chars.length)) + 1) : 1;
-      const bgIdx = bgs.length ? ((bgs.indexOf(bgUrl) >= 0 ? bgs.indexOf(bgUrl) : ((absH >> 3) % bgs.length)) + 1) : 0;
+      const bgIdx = bgs.length ? ((bgs.indexOf(bgUrl) >= 0 ? bgs.indexOf(bgUrl) : ((absH >> 3) % bgs.length)) + 1) : (bgUrl ? 1 : 0);
 
       return {
         charUrl,
@@ -705,26 +736,29 @@
       const v = pickUniqueGiftVariant(gift, serialNumber, customTraits);
       const app = appraiseGiftRarity(gift, serialNumber, customTraits);
       const fxSet = new Set(app.effectList.map(e => e.id));
-      const gradStyle = `background:linear-gradient(${v.angle}deg, ${v.palette.accent}55, rgba(12,14,18,0.18) 55%, rgba(255,255,255,0.18));`;
+      const isFusion = Boolean(customTraits?.is_fusion || gift?.rarity === 'mythic');
+      const isCross = Boolean(app.isCrossCollection);
+      const gradStyle = isFusion
+        ? `background:${v.palette.grad}, radial-gradient(circle at 50% 45%, ${v.palette.accent}44, rgba(12,14,18,0.68) 82%);`
+        : `background:linear-gradient(${v.angle}deg, ${v.palette.accent}55, rgba(12,14,18,0.18) 55%, rgba(255,255,255,0.18));`;
       const hasChar = Boolean(v.charUrl);
       const hasBg = Boolean(v.bgUrl);
-      const isCross = Boolean(app.isCrossCollection);
+      const bgOpacity = !hasChar ? '1' : (isFusion ? (isCross ? '0.68' : '0.52') : '0.42');
       const bgLayerHtml = hasBg
-        ? `<div class="tg-gift-bg" style="background-image:url('${esc(v.bgUrl)}');opacity:${hasChar ? (isCross ? '0.92' : '0.42') : '1'};z-index:1;"></div>`
+        ? `<div class="tg-gift-bg" style="background-image:url('${esc(v.bgUrl)}');opacity:${bgOpacity};z-index:1;${isFusion ? 'filter:saturate(1.08) contrast(0.95) brightness(0.82);transform:scale(1.02);' : ''}"></div>`
         : '';
       const charLayerHtml = hasChar
-        ? (isCross && hasBg
-            ? `<img class="tg-gift-char" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:drop-shadow(0 12px 24px rgba(0,0,0,0.65));z-index:3;mix-blend-mode:normal;mask-image:radial-gradient(circle at 50% 48%, #000 58%, rgba(0,0,0,0.55) 78%, transparent 100%);-webkit-mask-image:radial-gradient(circle at 50% 48%, #000 58%, rgba(0,0,0,0.55) 78%, transparent 100%);" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />`
-            : `<img class="tg-gift-char" style="width:100%;height:100%;object-fit:cover;filter:none;z-index:3;" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />`)
+        ? `<img class="tg-gift-char" style="position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 24px rgba(0,0,0,0.72));z-index:3;mix-blend-mode:normal;" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />`
         : '';
       return `
         <div class="tg-gift-stage">
           ${bgLayerHtml}
-          <div class="tg-gift-grad" style="${gradStyle}"></div>
+          <div class="tg-gift-grad" style="${gradStyle}${isFusion ? ';mix-blend-mode:normal;opacity:0.85;' : ''}"></div>
+          ${isFusion ? '<div style="position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(circle at 50% 50%, transparent 42%, rgba(12,14,18,0.55) 100%);"></div>' : ''}
           ${fxSet.has('vignette') ? '<div class="tg-gift-vignette"></div>' : ''}
-          ${fxSet.has('aura') ? `<div class="tg-gift-aura" style="background:radial-gradient(circle, ${v.palette.accent}88, transparent 70%);"></div>` : ''}
-          ${fxSet.has('rays') ? '<div class="tg-gift-rays"></div>' : ''}
-          ${fxSet.has('prism') ? '<div class="tg-gift-prism"></div>' : ''}
+          ${fxSet.has('aura') && !isFusion ? `<div class="tg-gift-aura" style="background:radial-gradient(circle, ${v.palette.accent}88, transparent 70%);"></div>` : ''}
+          ${fxSet.has('rays') && !isFusion ? '<div class="tg-gift-rays"></div>' : ''}
+          ${fxSet.has('prism') && !isFusion ? '<div class="tg-gift-prism"></div>' : ''}
           ${fxSet.has('holo') ? '<div class="tg-gift-holo"></div>' : ''}
           ${fxSet.has('particles') ? '<div class="tg-gift-particles"></div>' : ''}
           ${fxSet.has('sparkles') ? '<div class="tg-gift-sparkles"></div>' : ''}
@@ -1618,7 +1652,7 @@
               const g = giftsMap.get(String(ug.gift_id)) || {};
               return `
                 <button type="button" data-remove-fusion="${esc(ug.id)}" class="fusion-slot filled" title="Убрать из синтеза">
-                  <img src="${esc(safeUrl(pickUniqueGiftVariant(g, ug.serial_number, ug.traits_json || null).charUrl || g.image_url))}" style="width:100%;height:76%;object-fit:cover;border-radius:8px;" />
+                  <img src="${esc(safeUrl(pickUniqueGiftVariant(g, ug.serial_number, ug.traits_json || null).charUrl || g.image_url))}" style="width:100%;height:76%;object-fit:contain;border-radius:8px;" />
                   <span class="text-[10px] font-bold text-white truncate w-full">#${ug.serial_number}</span>
                 </button>`;
             }).join('')}
@@ -1632,7 +1666,32 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 pt-2" style="border-top:1px solid var(--line-soft);">
+        <div class="rz-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">📦 Кейс Всех Коллекций (CS:GO стиль)</h3>
+              <p class="text-xs text-gray-400">Уникальный подарок собирается случайно из персонажей, фонов и эффектов всех коллекций. Тираж обычных подарков не меняется!</p>
+            </div>
+            <span class="rz-gold-pill">200 RZ</span>
+          </div>
+
+          <div id="case-roulette-box" class="p-4 rounded-2xl text-center space-y-3" style="background:var(--bg);border:1px solid var(--line);">
+            <div id="case-roulette-strip" class="grid grid-cols-3 gap-2.5 max-w-xl mx-auto">
+              ${[0,1,2].map((i) => {
+                const sampleGift = state.nftGifts[i % Math.max(1, state.nftGifts.length)] || { title: 'Case Drop', rarity: 'rare' };
+                const sampleSer = 100 + i * 77;
+                return `<div class="rounded-xl overflow-hidden border" style="border-color:var(--line-soft);">${renderTgGiftArtwork(sampleGift, sampleSer, null, 'CASE', '???')}</div>`;
+              }).join('')}
+            </div>
+            <div id="case-status-text" class="text-xs text-gray-400">Нажмите «Открыть кейс за 200 RZ», чтобы выбить уникальный сборный подарок</div>
+            <button id="open-case-btn" type="button" class="rz-accent-bg px-6 py-2.5 text-sm font-bold">📦 Открыть кейс за 200 RZ</button>
+          </div>
+        </div>
+
+        <div class="rz-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">⚗️ Синтез подарков (Fusion 2–6 шт.)</h3>
             ${myGifts.length ? myGifts.map((ug) => {
               const g = giftsMap.get(String(ug.gift_id)) || {};
               const picked = state.fusionSelectedIds.includes(String(ug.id));
@@ -1816,6 +1875,118 @@
           toast(err.message || 'Ошибка синтеза', true);
         } finally {
           if (runBtn) runBtn.disabled = false;
+        }
+      });
+
+      document.getElementById('open-case-btn')?.addEventListener('click', async () => {
+        const caseBtn = document.getElementById('open-case-btn');
+        const strip = document.getElementById('case-roulette-strip');
+        const statusEl = document.getElementById('case-status-text');
+        const CASE_PRICE = 200;
+        if (caseBtn) caseBtn.disabled = true;
+
+        try {
+          if (!state.nftGifts.length) throw new Error('В базе пока нет коллекций подарков для сборки кейса');
+
+          // Collect characters, backgrounds & effects from ALL collections
+          const charPool = [];
+          const bgPool = [];
+          for (const g of state.nftGifts) {
+            const assets = parseGiftAssets(g);
+            for (const cUrl of assets.chars) charPool.push({ url: cUrl, gift: g });
+            if (!assets.chars.length && g.image_url) charPool.push({ url: g.image_url, gift: g });
+            for (const bUrl of assets.bgs) bgPool.push({ url: bUrl, gift: g });
+          }
+          if (!charPool.length) throw new Error('Нет изображений персонажей в коллекциях');
+
+          const randItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
+          const buildRandomDrop = (serial) => {
+            const cPick = randItem(charPool);
+            const bPick = bgPool.length ? randItem(bgPool) : { url: '', gift: cPick.gift };
+            const isCross = Boolean(cPick.gift?.id && bPick.gift?.id && String(cPick.gift.id) !== String(bPick.gift.id));
+            const fxPool = ['rays', 'aura', 'holo', 'particles', 'sparkles', 'prism'];
+            const fxCount = isCross ? 4 : (2 + Math.floor(Math.random() * 2));
+            const effects = [...fxPool].sort(() => Math.random() - 0.5).slice(0, fxCount);
+            const paletteIdx = Math.floor(Math.random() * TG_PALETTES.length);
+            const angle = Math.floor(Math.random() * 360);
+            return {
+              cPick, bPick, isCross, effects, paletteIdx, angle, serial,
+              traits: {
+                character_url: cPick.url,
+                background_url: bPick.url,
+                char_source_gift_id: cPick.gift?.id || null,
+                bg_source_gift_id: bPick.gift?.id || null,
+                palette_idx: paletteIdx,
+                angle,
+                effects,
+                is_fusion: isCross,
+                is_cross_collection: isCross,
+                from_case: true,
+              },
+            };
+          };
+
+          // Deduct 200 RZ strictly without touching existing gifts' minted_count
+          await deductUserBalanceStrict(CASE_PRICE, 'Открытие кейса всех коллекций (200 RZ)', 'case_open');
+
+          // CS:GO-like roulette spin animation
+          let finalDrop = buildRandomDrop(Math.floor(1 + Math.random() * 999));
+          for (let step = 0; step < 9; step++) {
+            const d0 = buildRandomDrop(Math.floor(10 + Math.random() * 900));
+            const d1 = step === 8 ? finalDrop : buildRandomDrop(Math.floor(10 + Math.random() * 900));
+            const d2 = buildRandomDrop(Math.floor(10 + Math.random() * 900));
+            if (strip) {
+              strip.innerHTML = [d0, d1, d2].map((d, idx) => `
+                <div class="rounded-xl overflow-hidden border" style="border-color:${idx === 1 ? 'var(--gold)' : 'var(--line-soft)'};">
+                  ${renderTgGiftArtwork(d.cPick.gift, d.serial, d.traits, idx === 1 ? 'DROP' : 'CASE', idx === 1 ? '★' : '???')}
+                </div>`).join('');
+            }
+            if (statusEl) statusEl.textContent = 'Крутим рулетку кейса...';
+            await new Promise((r) => setTimeout(r, 95 + step * 22));
+          }
+
+          const baseGift = finalDrop.cPick.gift;
+          const dropTitle = finalDrop.isCross
+            ? `Case: ${baseGift.title || 'Char'} × ${finalDrop.bPick.gift?.title || 'Bg'}`
+            : `Case: ${baseGift.title || 'Relic'}`;
+
+          // Create a standalone gift record for the case drop so normal collections' minted_count NEVER changes
+          const { data: createdGift, error: gErr } = await sb.from('nft_gifts').insert({
+            title: dropTitle,
+            price: 999999,
+            rarity: finalDrop.isCross ? 'mythic' : 'epic',
+            total_supply: 1,
+            minted_count: 1,
+            is_active: false,
+            image_url: finalDrop.cPick.url,
+            traits_json: {
+              characters: [finalDrop.cPick.url].filter(Boolean),
+              backgrounds: [finalDrop.bPick.url].filter(Boolean),
+              palettes: [finalDrop.paletteIdx],
+              is_fusion: finalDrop.isCross,
+              is_cross_collection: finalDrop.isCross,
+              from_case: true,
+            },
+            created_by: state.session.user.id,
+          }).select('*').single();
+          if (gErr) throw gErr;
+
+          const { data: mintedUg, error: uErr } = await sb.from('user_gifts').insert({
+            gift_id: createdGift.id,
+            owner_id: state.session.user.id,
+            serial_number: finalDrop.serial,
+            is_listed: false,
+            traits_json: finalDrop.traits,
+          }).select('*').single();
+          if (uErr) throw uErr;
+
+          toast('📦 Выбит уникальный подарок из кейса! Количество обычных подарков не изменено.');
+          await loadAllData();
+          openGiftInspector(createdGift, mintedUg?.serial_number || finalDrop.serial, mintedUg?.traits_json || finalDrop.traits, state.profile?.username || '');
+        } catch (err) {
+          toast(err.message || 'Ошибка открытия кейса', true);
+        } finally {
+          if (caseBtn) caseBtn.disabled = false;
         }
       });
     }
