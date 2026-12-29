@@ -1252,19 +1252,16 @@
           </div>`;
       } else if (state.adminTab === 'gifts') {
         tabBody = `
-          <form id="nft-create-form" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <form id="nft-create-form" class="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <input id="nft-title" type="text" required placeholder="Название подарка" class="input-soft" />
             <input id="nft-price" type="number" min="1" required placeholder="Цена в RZ" class="input-soft" />
-            <select id="nft-rarity" class="input-soft">
-              <option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option>
-            </select>
-            <input id="nft-supply" type="number" min="1" placeholder="Тираж (пусто = безлимит)" class="input-soft" />
+            <input id="nft-supply" type="number" min="1" placeholder="Тираж (шт., пусто = ∞)" class="input-soft" />
             <input id="nft-file" type="file" accept="image/*" class="input-soft" />
-            <input id="nft-url" type="url" placeholder="Или URL картинки" class="input-soft" />
-            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold sm:col-span-2">Создать NFT подарок</button>
+            <input id="nft-url" type="url" placeholder="Или URL картинки" class="input-soft sm:col-span-2" />
+            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold sm:col-span-3">Создать NFT подарок</button>
           </form>
           <div class="space-y-1.5 mt-3">
-            ${state.nftGifts.map((g) => `<div class="flex items-center justify-between px-3 py-2 text-xs" style="background:var(--bg);border-radius:10px;"><span class="flex items-center gap-2 truncate"><img src="${esc(safeUrl(g.image_url))}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;" /><strong>${esc(g.title)}</strong> (${fmtCoins(g.price)} RZ)</span><button type="button" data-del-gift="${esc(g.id)}" class="rz-pill-btn" style="color:#fb7185;">Удалить</button></div>`).join('')}
+            ${state.nftGifts.map((g) => `<div class="flex items-center justify-between px-3 py-2 text-xs" style="background:var(--bg);border-radius:10px;"><span class="flex items-center gap-2 truncate"><img src="${esc(safeUrl(g.image_url))}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;" /><strong>${esc(g.title)}</strong> (${fmtCoins(g.price)} RZ · ${g.total_supply ? `${g.minted_count}/${g.total_supply} шт.` : `${g.minted_count}/∞ шт.`})</span><button type="button" data-del-gift="${esc(g.id)}" class="rz-pill-btn" style="color:#fb7185;">Удалить</button></div>`).join('')}
           </div>`;
       } else if (state.adminTab === 'sponsors') {
         tabBody = `
@@ -1359,11 +1356,13 @@
           if (file) image_url = await uploadMediaFile(file, 'gifts');
           if (!image_url) return toast('Загрузите картинку или укажите URL', true);
           const supplyVal = document.getElementById('nft-supply').value.trim();
+          const totalSupply = supplyVal ? Number(supplyVal) : null;
+          const rarityTag = totalSupply ? (totalSupply <= 10 ? 'legendary' : totalSupply <= 50 ? 'epic' : 'rare') : 'common';
           const { error } = await sb.from('nft_gifts').insert({
             title: document.getElementById('nft-title').value.trim(),
             price: Number(document.getElementById('nft-price').value),
-            rarity: document.getElementById('nft-rarity').value,
-            total_supply: supplyVal ? Number(supplyVal) : null,
+            rarity: rarityTag,
+            total_supply: totalSupply,
             image_url, created_by: state.session.user.id,
           });
           if (error) throw error;
