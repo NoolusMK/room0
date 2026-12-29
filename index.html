@@ -100,6 +100,12 @@
     .dm-feed { overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; background: var(--bg); }
     .dm-bubble { max-width: 78%; padding: 9px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
     .dm-bubble.mine { align-self: flex-end; background: var(--dm-out); border: 1px solid var(--dm-out-border); color: #f8fafc; border-bottom-right-radius: 4px; }
+
+    .rz-mention { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border-radius: 6px; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-text); font-weight: 600; font-size: 0.94em; text-decoration: none; cursor: pointer; transition: background 0.15s ease; }
+    .rz-mention:hover { background: var(--accent); color: #fff; }
+    .rz-bot-card { border-radius: 14px; padding: 11px 13px; background: linear-gradient(135deg, rgba(56,189,248,0.12), rgba(139,92,246,0.12)); border: 1px solid rgba(125,211,252,0.32); color: #e2e8f0; max-width: 88%; align-self: flex-start; }
+    .rz-bot-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; background: rgba(56,189,248,0.2); color: #bae6fd; border: 1px solid rgba(125,211,252,0.4); }
+
     .dm-bubble.theirs { align-self: flex-start; background: var(--panel2); border: 1px solid var(--line-soft); color: #e2e8f0; border-bottom-left-radius: 4px; }
     .dm-composer { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--panel); border-top: 1px solid var(--line-soft); }
     .dm-mobile-back { display: none; }
@@ -424,26 +430,126 @@
 
     
     function extractMentions(text) {
-      const matches = String(text || '').match(/@([a-zA-Z0-9_\-а-яА-ЯёЁ]{2,32})/g) || [];
-      return matches.map((m) => m.slice(1).toLowerCase());
+      const matches = String(text || '').match(/(?:^|[\s(])@([a-zA-Z0-9_\-а-яА-ЯёЁ]{2,32})/g) || [];
+      return Array.from(new Set(matches.map((m) => m.replace(/^[@\s(]+/, '').toLowerCase())));
     }
-    async function notifyMentionsInText(text, sourceLabel, threadId = null, commentId = null) {
+
+    function findProfileByUsername(username) {
+      const target = String(username || '').toLowerCase();
+      for (const p of state.profilesMap.values()) {
+        if (p.username && String(p.username).toLowerCase() === target) return p;
+      }
+      return null;
+    }
+
+    function formatRichText(text) {
+      const raw = String(text ?? '');
+      const regex = /(^|[\s(])@([a-zA-Z0-9_\-а-яА-ЯёЁ]{2,32})/g;
+      let out = '';
+      let lastIndex = 0;
+      let match;
+      while ((match = regex.exec(raw)) !== null) {
+        const prefix = match[1] || '';
+        const uname = match[2];
+        const start = match.index;
+        out += esc(raw.slice(lastIndex, start));
+        const profile = findProfileByUsername(uname);
+        out += esc(prefix);
+        if (profile && profile.id) {
+          out += `<button type="button" class="rz-mention" data-open-profile="${esc(profile.id)}" title="Открыть профиль @${esc(profile.username)}">@${esc(uname)}</button>`;
+        } else {
+          out += `<span class="rz-mention" style="opacity:0.7;cursor:default;">@${esc(uname)}</span>`;
+        }
+        lastIndex = regex.lastIndex;
+      }
+      out += esc(raw.slice(lastIndex));
+      return out;
+    }
+
+    function loadLocalBotAlerts() {
+      try { return JSON.parse(localStorage.getItem('rz_bot_alerts_v1') || '{}'); } catch { return {}; }
+    }
+    function saveLocalBotAlerts(obj) {
+      try { localStorage.setItem('rz_bot_alerts_v1', JSON.stringify(obj)); } catch {}
+    }
+    function pushLocalBotAlert(recipientId, alertObj) {
+      const store = loadLocalBotAlerts();
+      const uid = String(recipientId);
+      const arr = Array.isArray(store[uid]) ? store[uid] : [];
+      arr.push(alertObj);
+      store[uid] = arr.slice(-80);
+      saveLocalBotAlerts(store);
+    }
+
+    function encodeBotPayload(obj) {
+      try {
+        const json = JSON.stringify(obj);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return 'RZBOT:' + btoa(bin);
+      } catch {
+        return 'RZBOT:' + JSON.stringify(obj);
+      }
+    }
+
+    function decodeBotMessage(body) {
+      const str = String(body || '');
+      if (!str.startsWith('RZBOT:')) return null;
+      try {
+        const b64 = str.slice(6);
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const parsed = JSON.parse(new TextDecoder().decode(bytes));
+        if (parsed && parsed.type === 'mention_alert') return parsed;
+      } catch {}
+      return null;
+    }
+
+    async function notifyMentionsInText(text, meta = {}) {
+      // Строгое правило приватности: упоминания в ЛС между другими людьми НЕ отправляют уведомлений третьим лицам
+      if (meta.isPrivateDm) return;
       const names = extractMentions(text);
       if (!names.length) return;
       const myId = state.session?.user?.id;
       const myName = state.profile?.username || 'Участник';
-      for (const p of state.profilesMap.values()) {
-        if (!p.username || p.id === myId) continue;
-        if (names.includes(String(p.username).toLowerCase())) {
-          const msgBody = `🔔 @${myName} упомянул вас ${sourceLabel}: «${String(text).slice(0, 140)}»`;
-          try {
-            await sb.from('messages').insert({
-              sender_id: myId,
-              recipient_id: p.id,
-              body: msgBody,
-            });
-          } catch (_) {}
-        }
+      const kind = meta.kind === 'comment' ? 'comment' : 'post';
+      const threadId = meta.threadId || null;
+      const commentId = meta.commentId || null;
+      const sourceTitle = meta.sourceTitle || (kind === 'comment' ? 'Комментарий' : 'Пост');
+      const snippet = String(text || '').trim().slice(0, 180);
+
+      for (const uname of names) {
+        const target = findProfileByUsername(uname);
+        if (!target || !target.id || target.id === myId) continue;
+
+        const alertObj = {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          type: 'mention_alert',
+          kind,
+          actor_id: myId,
+          actor_name: myName,
+          target_id: target.id,
+          thread_id: threadId,
+          comment_id: commentId,
+          source_title: sourceTitle,
+          snippet,
+          created_at: new Date().toISOString(),
+        };
+
+        pushLocalBotAlert(target.id, alertObj);
+
+        // Отправляем уведомление от имени системного бота RZ Bot в ЛС упомянутого пользователя
+        // (в качестве sender_id используем автора действия только если нет отдельного бота в profiles,
+        // а тело кодируется как RZBOT: чтобы в ЛС рендерилась карточка бота с кнопкой перехода)
+        try {
+          await sb.from('messages').insert({
+            sender_id: myId,
+            recipient_id: target.id,
+            body: encodeBotPayload(alertObj),
+          });
+        } catch (_) {}
       }
     }
 
@@ -1166,6 +1272,24 @@ const bgLayerHtml = `
       renderProfileCard();
       renderCategories();
       populateCategorySelect();
+      updateDmBadges(getBotAlertsForCurrentUser().length);
+      sb.from('messages').select('id,body,created_at').eq('recipient_id', state.session.user.id).limit(50).then(({ data: inc }) => {
+        if (!Array.isArray(inc)) return;
+        const dbAlerts = inc.map((m) => {
+          const dec = decodeBotMessage(m.body);
+          if (!dec) return null;
+          return { ...dec, id: dec.id || String(m.id), created_at: dec.created_at || m.created_at };
+        }).filter(Boolean);
+        if (dbAlerts.length) {
+          const store = loadLocalBotAlerts();
+          const uid = String(state.session.user.id);
+          const merged = new Map();
+          for (const a of [...(store[uid] || []), ...dbAlerts]) merged.set(String(a.id), a);
+          store[uid] = Array.from(merged.values()).slice(-80);
+          saveLocalBotAlerts(store);
+          updateDmBadges(store[uid].length);
+        }
+      }).catch(() => {});
       await renderActiveView();
     }
 
@@ -1292,7 +1416,7 @@ const bgLayerHtml = `
               <span>${new Date(t.created_at).toLocaleString('ru-RU')}</span>
             </div>
             <button type="button" data-open-thread="${esc(t.id)}" class="mt-3 block text-left text-base font-bold text-white" style="background:transparent;border:0;padding:0;">${esc(t.title)}</button>
-            <p class="mt-1.5 whitespace-pre-line text-sm text-gray-300">${esc(t.body)}</p>
+            <p class="mt-1.5 whitespace-pre-line text-sm text-gray-300">${formatRichText(t.body)}</p>
             ${renderMediaBlock(t.image_url, t.video_url, Boolean(cat?.is_restricted))}
             <div class="mt-3 flex flex-wrap items-center gap-2 pt-3 text-xs" style="border-top:1px solid var(--line-soft);">
               <button type="button" data-like-thread="${esc(t.id)}" class="px-3 py-1 ${liked ? 'rz-accent-soft' : 'rz-btn'}" style="border-radius:9px;">▲ ${Number(state.likeCountsByThread?.get(String(t.id)) ?? 0)}</button>
@@ -2227,7 +2351,7 @@ const bgLayerHtml = `
                   <span>• ${new Date(c.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
                 </div>
               </div>
-              <p class="mt-1.5 whitespace-pre-line">${esc(c.content ?? c.body ?? "")}</p>
+              <p class="mt-1.5 whitespace-pre-line">${formatRichText(c.content ?? c.body ?? "")}</p>
               <div class="mt-2 flex items-center gap-2 text-xs">
                 <button type="button" data-like-comment="${esc(c.id)}" data-comment-author="${esc(c.author_id)}" class="px-2.5 py-0.5 ${isLiked ? 'rz-accent-soft font-semibold' : 'rz-btn'}" style="border-radius:8px;">▲ ${cnt}</button>
                 <button type="button" data-reply-comment="${esc(c.id)}" class="rz-pill-btn">Ответить</button>
@@ -2242,7 +2366,7 @@ const bgLayerHtml = `
         <article class="rz-card p-5">
           <div class="flex items-center gap-2.5 text-xs text-gray-400">${renderFramedAvatar(author, 34, null, false)} ${renderAuthorBadge(author)} • ${new Date(t.created_at).toLocaleString('ru-RU')} • 👁 ${Number(t.views_count || 0) + 1}</div>
           <h1 class="mt-3 text-xl font-bold text-white">${esc(t.title)}</h1>
-          <p class="mt-2 whitespace-pre-line text-sm text-gray-200">${esc(t.body)}</p>
+          <p class="mt-2 whitespace-pre-line text-sm text-gray-200">${formatRichText(t.body)}</p>
           ${renderMediaBlock(t.image_url, t.video_url, Boolean(cat?.is_restricted))}
         </article>
         <div class="rz-card p-4 space-y-3">
@@ -2362,23 +2486,79 @@ const bgLayerHtml = `
             });
           } catch (_) {}
         }
-        await notifyMentionsInText(body, `в комментариях к «${t.title}»`, t.id, res.data?.id || null);
+        await notifyMentionsInText(body, { kind: 'comment', threadId: t.id, commentId: res.data?.id || null, sourceTitle: t.title });
         state.replyToCommentId = null;
         await renderThreadDetail();
       });
+    }
+
+
+    function getBotAlertsForCurrentUser() {
+      const uid = String(state.session?.user?.id || '');
+      if (!uid) return [];
+      const myLocalAlerts = (loadLocalBotAlerts()[uid] || []);
+      return Array.isArray(myLocalAlerts) ? myLocalAlerts : [];
+    }
+
+    function updateDmBadges(count) {
+      const n = Number(count || 0);
+      for (const id of ['btn-dm', 'm-dm']) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        let badge = el.querySelector('.rz-dm-badge');
+        if (n > 0) {
+          if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'rz-dm-badge';
+            badge.style.cssText = 'margin-left:5px;background:#e11d48;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:800;line-height:1.2;display:inline-block;';
+            el.appendChild(badge);
+          }
+          badge.textContent = String(n);
+        } else if (badge) {
+          badge.remove();
+        }
+      }
     }
 
     async function renderDmPanel() {
       document.getElementById('feed-title').textContent = 'Личные сообщения';
       document.getElementById('feed-subtitle').textContent = 'Чаты Room Zero · Передача NFT подарков (комиссия 15 RZ)';
       const panel = document.getElementById('dm-panel');
+      const BOT_PEER_ID = '__rz_bot__';
+      const myLocalAlerts = getBotAlertsForCurrentUser();
+      let incomingRaw = [];
+      try {
+        const res = await sb.from('messages').select('*').eq('recipient_id', state.session.user.id).order('created_at', { ascending: true });
+        if (!res.error) incomingRaw = res.data || [];
+      } catch (_) {}
+      const dbBotAlerts = (incomingRaw || [])
+        .map((m) => {
+          const dec = decodeBotMessage(m.body);
+          if (!dec) return null;
+          return { ...dec, id: dec.id || String(m.id), created_at: dec.created_at || m.created_at };
+        })
+        .filter(Boolean);
+      const alertMap = new Map();
+      for (const a of [...myLocalAlerts, ...dbBotAlerts]) alertMap.set(String(a.id), a);
+      const botAlerts = Array.from(alertMap.values()).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      updateDmBadges(botAlerts.length);
+
       const users = Array.from(state.profilesMap.values())
         .filter((u) => u.id !== state.session.user.id && (!state.dmSearch || u.username.toLowerCase().includes(state.dmSearch.toLowerCase())));
-      if (!state.dmPeerId && users.length) state.dmPeerId = users[0].id;
-      const peer = state.profilesMap.get(state.dmPeerId);
-      const { data: msgs } = state.dmPeerId
-        ? await sb.from('messages').select('*').or(`and(sender_id.eq.${state.session.user.id},recipient_id.eq.${state.dmPeerId}),and(sender_id.eq.${state.dmPeerId},recipient_id.eq.${state.session.user.id})`).order('created_at', { ascending: true })
-        : { data: [] };
+      const showBotInList = !state.dmSearch || 'rz bot'.includes(state.dmSearch.toLowerCase()) || 'бот'.includes(state.dmSearch.toLowerCase());
+      if (!state.dmPeerId) state.dmPeerId = showBotInList ? BOT_PEER_ID : (users[0]?.id || null);
+      const isBotChat = state.dmPeerId === BOT_PEER_ID;
+      const peer = isBotChat
+        ? { id: BOT_PEER_ID, username: 'RZ Bot', is_admin: false, avatar_url: '' }
+        : state.profilesMap.get(state.dmPeerId);
+      let msgsRaw = [];
+      if (!isBotChat && state.dmPeerId) {
+        try {
+          const res = await sb.from('messages').select('*').or(`and(sender_id.eq.${state.session.user.id},recipient_id.eq.${state.dmPeerId}),and(sender_id.eq.${state.dmPeerId},recipient_id.eq.${state.session.user.id})`).order('created_at', { ascending: true });
+          if (!res.error) msgsRaw = res.data || [];
+        } catch (_) {}
+      }
+      const msgs = (msgsRaw || []).filter((m) => !decodeBotMessage(m.body));
 
       const giftsMap = new Map(state.nftGifts.map((g) => [String(g.id), g]));
       const myFreeGifts = state.userGifts.filter((ug) => ug.owner_id === state.session.user.id && !ug.is_listed);
@@ -2390,14 +2570,27 @@ const bgLayerHtml = `
               <input id="dm-search" type="search" value="${esc(state.dmSearch)}" placeholder="Поиск чата..." class="input-soft" style="padding:7px 10px;font-size:12px;" />
             </div>
             <div class="dm-chat-list">
+              ${showBotInList ? `
+                <button type="button" data-dm-peer="${BOT_PEER_ID}" class="dm-chat-item ${isBotChat ? 'active' : ''}">
+                  <span class="rz-accent-bg flex h-9 w-9 items-center justify-center text-xs font-black" style="border-radius:999px;flex-shrink:0;">🤖</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="truncate text-sm font-semibold text-white">RZ Bot</span>
+                      ${botAlerts.length ? `<span class="rz-bot-badge">${botAlerts.length}</span>` : ''}
+                    </div>
+                    <div class="text-xs text-gray-400 truncate">Упоминания в постах и комментариях</div>
+                  </div>
+                </button>` : ''}
               ${users.map((u) => `<button type="button" data-dm-peer="${esc(u.id)}" class="dm-chat-item ${u.id === state.dmPeerId ? 'active' : ''}">${renderFramedAvatar(u, 36, null, false)}<div class="min-w-0 flex-1"><div class="truncate text-sm font-semibold">${esc(u.username)}</div><div class="text-xs text-gray-500">${u.is_admin ? 'Админ' : 'Участник'}</div></div></button>`).join('')}
             </div>
           </div>
           <div class="dm-chat-pane">
             <div class="dm-topbar">
               <button id="dm-back-list" type="button" class="dm-mobile-back rz-btn px-2.5 py-1 text-xs">←</button>
-              ${peer ? `<button type="button" data-open-profile="${esc(peer.id)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left" style="background:transparent;border:0;padding:0;">${renderFramedAvatar(peer, 34, null, false)}<div class="min-w-0 flex-1"><div class="truncate text-sm font-bold text-white">${esc(peer.username)} <span class="text-xs font-normal rz-accent-text">→ профиль</span></div><div class="text-xs text-gray-400">${peer.is_admin ? 'Администратор' : 'Участник'}</div></div></button>` : '<span class="text-sm text-gray-400">Выберите собеседника</span>'}
-              ${peer ? `<button id="dm-toggle-gift-picker" type="button" class="rz-gold-pill" style="font-size:11px;padding:4px 10px;">🎁 Подарить (15 RZ)</button>` : ''}
+              ${peer ? (isBotChat
+                ? `<div class="flex items-center gap-2.5 min-w-0 flex-1"><span class="rz-accent-bg flex h-9 w-9 items-center justify-center text-sm font-black" style="border-radius:999px;flex-shrink:0;">🤖</span><div class="min-w-0 flex-1"><div class="truncate text-sm font-bold text-white">RZ Bot <span class="rz-bot-badge ml-1">Уведомления</span></div><div class="text-xs text-gray-400">Только упоминания в постах и комментариях (ЛС других скрыты)</div></div></div>`
+                : `<button type="button" data-open-profile="${esc(peer.id)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left" style="background:transparent;border:0;padding:0;">${renderFramedAvatar(peer, 34, null, false)}<div class="min-w-0 flex-1"><div class="truncate text-sm font-bold text-white">${esc(peer.username)} <span class="text-xs font-normal rz-accent-text">→ профиль</span></div><div class="text-xs text-gray-400">${peer.is_admin ? 'Администратор' : 'Участник'}</div></div></button>`) : '<span class="text-sm text-gray-400">Выберите собеседника</span>'}
+              ${(peer && !isBotChat) ? `<button id="dm-toggle-gift-picker" type="button" class="rz-gold-pill" style="font-size:11px;padding:4px 10px;">🎁 Подарить (15 RZ)</button>` : ''}
             </div>
             <div id="dm-messages" class="dm-feed">
               <div id="dm-gift-picker" class="hidden rz-card p-3 mb-2 space-y-2" style="background:var(--panel2);">
@@ -2421,10 +2614,24 @@ const bgLayerHtml = `
                   }).join('') : '<div class="col-span-full text-xs text-gray-400">Нет свободных подарков для передачи (снимите с продажи в маркете).</div>'}
                 </div>
               </div>
-              ${(msgs || []).length ? (msgs || []).map((m) => `<div class="dm-bubble ${m.sender_id === state.session.user.id ? 'mine' : 'theirs'}">${esc(m.body)}<span style="display:block;font-size:10px;opacity:0.6;text-align:right;margin-top:3px;">${new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('') : '<div class="text-center text-xs text-gray-500 my-auto">Напишите первое сообщение</div>'}
+              ${isBotChat
+                ? (botAlerts.length ? botAlerts.map((a) => `
+                    <div class="rz-bot-card space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="rz-bot-badge">🤖 RZ Bot · ${a.kind === 'comment' ? 'Комментарий' : 'Пост'}</span>
+                        <span class="text-[10px] text-gray-400">${new Date(a.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
+                      </div>
+                      <div class="text-xs text-gray-200">
+                        <button type="button" data-open-profile="${esc(a.actor_id)}" class="rz-mention">@${esc(a.actor_name || 'участник')}</button>
+                        упомянул вас в <strong>${esc(a.source_title || 'обсуждении')}</strong>
+                      </div>
+                      ${a.snippet ? `<div class="text-xs text-gray-300 p-2 rounded-lg" style="background:rgba(12,14,18,0.55);border:1px solid var(--line-soft);">${formatRichText(a.snippet)}</div>` : ''}
+                      ${a.thread_id ? `<button type="button" data-bot-jump-thread="${esc(a.thread_id)}" data-bot-jump-comment="${esc(a.comment_id || '')}" class="rz-accent-bg px-3 py-1.5 text-xs font-semibold">Открыть ${a.kind === 'comment' ? 'комментарий' : 'пост'} →</button>` : ''}
+                    </div>`).join('') : '<div class="text-center text-xs text-gray-500 my-auto">Упоминаний в постах и комментариях пока нет. Упоминания в чужих ЛС сюда не приходят.</div>')
+                : ((msgs || []).length ? (msgs || []).map((m) => `<div class="dm-bubble ${m.sender_id === state.session.user.id ? 'mine' : 'theirs'}">${formatRichText(m.body)}<span style="display:block;font-size:10px;opacity:0.6;text-align:right;margin-top:3px;">${new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('') : '<div class="text-center text-xs text-gray-500 my-auto">Напишите первое сообщение</div>')}
             </div>
-            <form id="dm-form" class="dm-composer">
-              <input id="dm-input" type="text" required placeholder="Сообщение..." class="input-soft flex-1" />
+            <form id="dm-form" class="dm-composer ${isBotChat ? 'hidden' : ''}">
+              <input id="dm-input" type="text" ${isBotChat ? '' : 'required'} placeholder="Сообщение..." class="input-soft flex-1" />
               <button type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Отправить</button>
             </form>
           </div>
@@ -2483,8 +2690,15 @@ const bgLayerHtml = `
         }
       }));
       panel.querySelectorAll('[data-dm-peer]').forEach((btn) => btn.addEventListener('click', async () => { state.dmPeerId = btn.dataset.dmPeer; state.dmMobileChatOpen = true; await renderDmPanel(); }));
-      document.getElementById('dm-form').addEventListener('submit', async (e) => {
+      panel.querySelectorAll('[data-bot-jump-thread]').forEach((btn) => btn.addEventListener('click', async () => {
+        state.activeThreadId = btn.dataset.botJumpThread;
+        state.focusCommentId = btn.dataset.botJumpComment || null;
+        state.activeView = 'thread';
+        await renderActiveView();
+      }));
+      document.getElementById('dm-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isBotChat) return;
         const body = document.getElementById('dm-input').value.trim();
         if (!body || !state.dmPeerId) return;
         const hasIncoming = (msgs || []).some((m) => m.sender_id === state.dmPeerId);
@@ -2885,7 +3099,7 @@ const bgLayerHtml = `
         };
         const { data: createdThread, error } = await sb.from('threads').insert(basePayload).select('id').maybeSingle();
         if (error) throw error;
-        await notifyMentionsInText(`${basePayload.title} ${basePayload.body}`, 'в посте', createdThread?.id || null, null);
+        await notifyMentionsInText(`${basePayload.title} ${basePayload.body}`, { kind: 'post', threadId: createdThread?.id || null, sourceTitle: basePayload.title });
         await sb.rpc('admin_add_coins', { target_user_id: state.session.user.id, amount_to_add: 5, reason: 'Создание поста' });
         document.getElementById('thread-form').reset(); closeThreadModal(); toast('Пост опубликован (+5 RZ)'); await loadAllData();
       } catch (err) { toast(err.message || 'Ошибка публикации', true); } finally { btn.disabled = false; }
@@ -2908,9 +3122,19 @@ const bgLayerHtml = `
     });
 
 
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', async (e) => {
       if (e.target && (e.target.id === 'close-gift-inspect' || e.target.closest('#close-gift-inspect'))) {
         closeGiftInspector();
+        return;
+      }
+      const profBtn = e.target?.closest?.('[data-open-profile]');
+      if (profBtn && state.session) {
+        const pid = profBtn.dataset.openProfile;
+        if (pid && pid !== '__rz_bot__') {
+          state.activeProfileId = pid;
+          state.activeView = 'profile';
+          await renderActiveView();
+        }
       }
     });
     document.getElementById('gift-inspect-modal')?.addEventListener('click', (e) => {
