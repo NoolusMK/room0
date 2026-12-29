@@ -530,7 +530,7 @@
 
     async function loadAllData() {
       const [profilesRes, catsRes, threadsRes, likesRes, bannersRes, settingsRes, badgesRes, giftsRes, ugRes] = await Promise.all([
-        sb.from('profiles').select('*'),
+        sb.from('public_profiles').select('*').then((r) => r.error ? sb.from('profiles').select('id,username,avatar_url,bio,is_admin,is_sponsor,sponsor_note,active_frame,unlocked_frames,theme_key,rz_coins,last_seen_at,created_at') : r),
         sb.from('categories').select('*').order('id', { ascending: true }),
         sb.from('threads').select('*').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }),
         sb.from('likes').select('*'),
@@ -652,7 +652,7 @@
       const wrap = document.getElementById('categories-list');
       wrap.innerHTML = state.categories.map((c) => {
         const active = state.activeView === 'feed' && String(state.selectedCategoryId) === String(c.id);
-        const lock = c.is_restricted ? '<span class="rz-pill-btn" style="padding:2px 7px;font-size:10px;">LOCK</span>' : '';
+        const lock = c.is_restricted ? '<span style="background:#dc2626;color:#fff;border:1px solid #f87171;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:900;">18+</span>' : '';
         return `<button type="button" data-cat-id="${esc(c.id)}" class="flex w-full items-center justify-between px-3 py-2 text-left text-xs ${active ? 'rz-accent-soft' : 'rz-btn'}" style="border-radius:10px;"><span class="truncate">${esc(catTitle(c))}</span>${lock}</button>`;
       }).join('');
       wrap.querySelectorAll('[data-cat-id]').forEach((btn) => btn.addEventListener('click', async () => {
@@ -820,7 +820,7 @@
           return `
             <div class="gift-card">
               <div class="gift-img-wrap">
-                <span class="rarity-badge rarity-${esc(g.rarity || 'common')}">${esc(g.rarity || 'common')}</span>
+                <span class="rarity-badge" style="color:#fde68a;border-color:rgba(251,191,36,0.5);">шт: ${g.total_supply ? `${g.minted_count}/${g.total_supply}` : `${g.minted_count}/∞`}</span>
                 <img src="${esc(safeUrl(g.image_url))}" alt="${esc(g.title)}" />
               </div>
               <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
@@ -841,7 +841,7 @@
           return `
             <div class="gift-card">
               <div class="gift-img-wrap">
-                <span class="rarity-badge rarity-${esc(g.rarity || 'common')}">#${ug.serial_number}</span>
+                <span class="rarity-badge" style="color:#fde68a;border-color:rgba(251,191,36,0.5);">#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply} шт.` : ''}</span>
                 <img src="${esc(safeUrl(g.image_url))}" alt="${esc(g.title || 'NFT')}" />
               </div>
               <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
@@ -862,7 +862,7 @@
           return `
             <div class="gift-card">
               <div class="gift-img-wrap">
-                <span class="rarity-badge rarity-${esc(g.rarity || 'common')}">#${ug.serial_number}</span>
+                <span class="rarity-badge" style="color:#fde68a;border-color:rgba(251,191,36,0.5);">#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply} шт.` : ''}</span>
                 <img src="${esc(safeUrl(g.image_url))}" alt="${esc(g.title || 'NFT')}" />
               </div>
               <div class="p-3 space-y-2">
@@ -1058,12 +1058,29 @@
         </div>
         <div class="space-y-3">
           ${userThreads.map((t) => `<div class="rz-card p-4"><button type="button" data-open-thread="${esc(t.id)}" class="text-base font-bold text-white" style="background:transparent;border:0;padding:0;">${esc(t.title)}</button><p class="mt-1 text-sm text-gray-300">${esc(t.body)}</p></div>`).join('')}
-        </div>`;
+        </div>
+        <div id="profile-user-comments" class="rz-card p-4 space-y-2"><div class="text-xs text-gray-400">Загрузка комментариев...</div></div>`;
       const editBtn = document.getElementById('pv-edit-btn');
       if (editBtn) editBtn.addEventListener('click', openEditProfileModal);
       const dmBtn = document.getElementById('pv-dm-btn');
       if (dmBtn) dmBtn.addEventListener('click', async () => { state.dmPeerId = p.id; state.dmMobileChatOpen = true; state.activeView = 'dm'; await renderActiveView(); });
-      wrap.querySelectorAll('[data-open-thread]').forEach((el) => el.addEventListener('click', async () => { state.activeThreadId = el.dataset.openThread; state.activeView = 'thread'; await renderActiveView(); }));
+      wrap.querySelectorAll('[data-open-thread]').forEach((el) => el.addEventListener('click', async () => { state.activeThreadId = el.dataset.openThread; state.focusCommentId = null; state.activeView = 'thread'; await renderActiveView(); }));
+      sb.from('posts').select('id,thread_id,body,created_at').eq('author_id', p.id).order('created_at', { ascending: false }).limit(30).then(({ data: uComments }) => {
+        const box = document.getElementById('profile-user-comments');
+        if (!box) return;
+        const tMap = new Map(state.threads.map((x) => [String(x.id), x]));
+        const rows = uComments || [];
+        box.innerHTML = `<h3 class="text-sm font-bold text-white">Комментарии (${rows.length})</h3>` + (rows.length ? rows.map((c) => {
+          const th = tMap.get(String(c.thread_id));
+          return `<button type="button" data-jump-thread="${esc(c.thread_id)}" data-jump-comment="${esc(c.id)}" class="rz-btn block w-full p-3 text-left" style="border-radius:12px;"><div class="text-xs rz-accent-text font-semibold">К посту: ${esc(th?.title || 'Пост')}</div><div class="text-sm text-gray-200 mt-1 truncate">${esc(c.body)}</div></button>`;
+        }).join('') : '<div class="text-xs text-gray-500">Комментариев пока нет</div>');
+        box.querySelectorAll('[data-jump-thread]').forEach((el) => el.addEventListener('click', async () => {
+          state.activeThreadId = el.dataset.jumpThread;
+          state.focusCommentId = el.dataset.jumpComment || null;
+          state.activeView = 'thread';
+          await renderActiveView();
+        }));
+      });
     }
 
     async function toggleLike(threadId) {
@@ -1111,13 +1128,17 @@
         </article>
         <div class="rz-card p-4 space-y-3">
           <h3 class="text-sm font-bold text-white">Комментарии (${(comments || []).length})</h3>
-          ${(comments || []).map((c) => `<div class="p-3 text-sm text-gray-200" style="background:var(--bg);border-radius:12px;"><div class="text-xs text-gray-400">${renderAuthorBadge(state.profilesMap.get(c.author_id))}</div><p class="mt-1">${esc(c.body)}</p></div>`).join('')}
+          ${(comments || []).map((c) => `<div id="comment-${esc(c.id)}" class="p-3 text-sm text-gray-200" style="background:${String(c.id) === String(state.focusCommentId) ? 'var(--accent-soft)' : 'var(--bg)'};border:${String(c.id) === String(state.focusCommentId) ? '1px solid var(--accent-border)' : '0'};border-radius:12px;"><div class="text-xs text-gray-400">${renderAuthorBadge(state.profilesMap.get(c.author_id))}</div><p class="mt-1">${esc(c.body)}</p></div>`).join('')}
           <form id="comment-form" class="flex gap-2">
             <input id="comment-input" type="text" required placeholder="Написать комментарий..." class="input-soft flex-1" />
             <button type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Отправить</button>
           </form>
         </div>`;
       bindProfileLinks(wrap);
+      if (state.focusCommentId) {
+        const el = document.getElementById('comment-' + state.focusCommentId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       document.getElementById('comment-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const body = document.getElementById('comment-input').value.trim();
@@ -1198,7 +1219,7 @@
           <form id="cat-create-form" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
             <input id="cat-title" type="text" required placeholder="Название раздела" class="input-soft" />
             <input id="cat-slug" type="text" required placeholder="slug" class="input-soft" />
-            <label class="flex items-center gap-2 px-3 py-2 text-xs text-gray-300" style="background:var(--bg);border-radius:10px;"><input id="cat-restricted" type="checkbox" /> LOCK</label>
+            <label class="flex items-center gap-2 px-3 py-2 text-xs text-gray-300" style="background:var(--bg);border-radius:10px;"><input id="cat-restricted" type="checkbox" /> <span style="background:#dc2626;color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;">18+</span></label>
             <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold">Создать раздел</button>
           </form>
           <div class="space-y-1.5 mt-3">
