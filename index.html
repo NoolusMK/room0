@@ -1309,22 +1309,46 @@
       const panel = document.getElementById('market-panel');
       const giftsMap = new Map(state.nftGifts.map((g) => [String(g.id), g]));
 
+      const renderRaritySummary = (g, serialNum, traits) => {
+        const app = appraiseGiftRarity(g, serialNum, traits);
+        const pct = pctFromRank(RARITY_RANK[app.overall.key], app.isFusion);
+        const fxLabel = app.effectList?.length ? app.effectList.map(e => e.label).slice(0, 2).join('+') : 'FX';
+        return {
+          app,
+          pct,
+          html: `
+            <div class="flex flex-wrap items-center gap-1 mt-1.5">
+              <span class="rarity-pill ${app.overall.key}" style="font-size:10px;padding:1px 7px;">${esc(app.overall.label)} · ${pct}</span>
+              <span class="rarity-pill ${app.serial.key}" style="font-size:9.5px;padding:1px 6px;">#${serialNum} · ${esc(app.serialReason)}</span>
+              <span class="tg-gift-tag" style="font-size:9.5px;">✨ ${esc(fxLabel)}</span>
+            </div>`
+        };
+      };
+
       let content = '';
       if (state.marketTab === 'shop') {
         const active = state.nftGifts.filter((g) => g.is_active !== false);
         content = active.length ? `<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">${active.map((g) => {
           const soldOut = g.total_supply !== null && g.minted_count >= g.total_supply;
+          const nextSerial = Number(g.minted_count || 0) + 1;
+          const rs = renderRaritySummary(g, nextSerial, null);
           return `
-            <div class="gift-card">
-              ${renderTgGiftArtwork(g, (g.minted_count || 0) + 1, null, `шт: ${g.total_supply ? `${g.minted_count}/${g.total_supply}` : `${g.minted_count}/∞`}`)}
+            <div class="gift-card tier-${rs.app.overall.key}">
+              <div class="cursor-pointer" data-inspect-shop="${esc(g.id)}" data-inspect-serial="${nextSerial}">
+                ${renderTgGiftArtwork(g, nextSerial, null, `шт: ${g.total_supply ? `${g.minted_count}/${g.total_supply}` : `${g.minted_count}/∞`}`, rs.pct)}
+              </div>
               <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
                 <div>
                   <div class="text-sm font-bold text-white truncate">${esc(g.title)}</div>
+                  ${rs.html}
                   <div class="tg-gift-meta">
-                    <span class="tg-gift-tag">${esc(pickUniqueGiftVariant(g, (g.minted_count || 0) + 1).label)}</span>
+                    <span class="tg-gift-tag">${esc(pickUniqueGiftVariant(g, nextSerial).label)}</span>
                   </div>
                 </div>
-                <button type="button" data-buy-gift="${esc(g.id)}" ${soldOut ? 'disabled' : ''} class="rz-accent-bg w-full py-2 text-xs font-semibold">${soldOut ? 'Распродано' : `Купить за ${fmtCoins(g.price)} RZ`}</button>
+                <div class="flex gap-1.5">
+                  <button type="button" data-inspect-shop="${esc(g.id)}" data-inspect-serial="${nextSerial}" class="rz-btn px-2.5 py-2 text-xs" title="Осмотр редкости">🔍</button>
+                  <button type="button" data-buy-gift="${esc(g.id)}" ${soldOut ? 'disabled' : ''} class="rz-accent-bg flex-1 py-2 text-xs font-semibold">${soldOut ? 'Распродано' : `Купить за ${fmtCoins(g.price)} RZ`}</button>
+                </div>
               </div>
             </div>`;
         }).join('')}</div>` : `<div class="rz-card p-6 text-center text-sm text-gray-400">В магазине пока нет подарков. Админы могут создать их в Админке → NFT Подарки.</div>`;
@@ -1334,18 +1358,24 @@
           const g = giftsMap.get(String(ug.gift_id)) || {};
           const owner = state.profilesMap.get(ug.owner_id);
           const isMine = ug.owner_id === state.session.user.id;
+          const rs = renderRaritySummary(g, ug.serial_number, ug.traits_json || null);
           return `
-            <div class="gift-card">
-              ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply}` : ''}`)}
+            <div class="gift-card tier-${rs.app.overall.key}">
+              <div class="cursor-pointer" data-inspect-ug="${esc(ug.id)}">
+                ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply}` : ''}`, rs.pct)}
+              </div>
               <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
                 <div>
                   <div class="text-sm font-bold text-white truncate">${esc(g.title || 'Подарок')}</div>
-                  <div class="tg-gift-meta"><span class="tg-gift-tag">${esc(pickUniqueGiftVariant(g, ug.serial_number, ug.traits_json || null).label)}</span></div>
+                  ${rs.html}
                   <div class="text-xs text-gray-400 truncate mt-1">Продавец: ${renderAuthorBadge(owner)}</div>
                 </div>
-                ${isMine
-                  ? `<button type="button" data-unlist-ug="${esc(ug.id)}" class="rz-btn w-full py-2 text-xs">Снять (${fmtCoins(ug.listing_price)} RZ)</button>`
-                  : `<button type="button" data-buy-market="${esc(ug.id)}" class="rz-accent-bg w-full py-2 text-xs font-semibold">Купить ${fmtCoins(ug.listing_price)} RZ</button>`}
+                <div class="flex gap-1.5">
+                  <button type="button" data-inspect-ug="${esc(ug.id)}" class="rz-btn px-2.5 py-2 text-xs" title="Осмотр редкости">🔍</button>
+                  ${isMine
+                    ? `<button type="button" data-unlist-ug="${esc(ug.id)}" class="rz-btn flex-1 py-2 text-xs">Снять (${fmtCoins(ug.listing_price)} RZ)</button>`
+                    : `<button type="button" data-buy-market="${esc(ug.id)}" class="rz-accent-bg flex-1 py-2 text-xs font-semibold">Купить ${fmtCoins(ug.listing_price)} RZ</button>`}
+                </div>
               </div>
             </div>`;
         }).join('')}</div>` : `<div class="rz-card p-6 text-center text-sm text-gray-400">На P2P-маркете пока нет лотов. Выставьте свой подарок из вкладки «Мои подарки».</div>`;
@@ -1353,12 +1383,18 @@
         const mine = state.userGifts.filter((ug) => ug.owner_id === state.session.user.id);
         content = mine.length ? `<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">${mine.map((ug) => {
           const g = giftsMap.get(String(ug.gift_id)) || {};
+          const rs = renderRaritySummary(g, ug.serial_number, ug.traits_json || null);
           return `
-            <div class="gift-card">
-              ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply}` : ''}`)}
+            <div class="gift-card tier-${rs.app.overall.key}">
+              <div class="cursor-pointer" data-inspect-ug="${esc(ug.id)}">
+                ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply}` : ''}`, rs.pct)}
+              </div>
               <div class="p-3 space-y-2">
-                <div class="text-sm font-bold text-white truncate">${esc(g.title || 'Подарок')}</div>
-                <div class="tg-gift-meta"><span class="tg-gift-tag">${esc(pickUniqueGiftVariant(g, ug.serial_number, ug.traits_json || null).label)}</span></div>
+                <div class="flex items-center justify-between gap-1">
+                  <div class="text-sm font-bold text-white truncate">${esc(g.title || 'Подарок')}</div>
+                  <button type="button" data-inspect-ug="${esc(ug.id)}" class="rz-pill-btn" style="font-size:10px;padding:1px 6px;">🔍</button>
+                </div>
+                ${rs.html}
                 ${ug.is_listed
                   ? `<button type="button" data-unlist-ug="${esc(ug.id)}" class="rz-btn w-full py-2 text-xs">Снять с продажи (${fmtCoins(ug.listing_price)} RZ)</button>`
                   : `<div class="flex gap-1.5"><input type="number" min="1" step="1" placeholder="Цена RZ" data-price-ug="${esc(ug.id)}" class="input-soft" style="padding:6px 8px;font-size:12px;" /><button type="button" data-list-ug="${esc(ug.id)}" class="rz-accent-bg px-2.5 text-xs font-semibold">Продать</button></div>`}
@@ -1377,6 +1413,18 @@
 
       bindProfileLinks(panel);
       panel.querySelectorAll('[data-mtab]').forEach((b) => b.addEventListener('click', () => { state.marketTab = b.dataset.mtab; renderMarketPanel(); }));
+      panel.querySelectorAll('[data-inspect-shop]').forEach((b) => b.addEventListener('click', () => {
+        const g = giftsMap.get(String(b.dataset.inspectShop));
+        const ser = Number(b.dataset.inspectSerial || 1);
+        if (g) openGiftInspector(g, ser, null, 'Магазин (следующий тираж)');
+      }));
+      panel.querySelectorAll('[data-inspect-ug]').forEach((b) => b.addEventListener('click', () => {
+        const ug = state.userGifts.find(x => String(x.id) === String(b.dataset.inspectUg));
+        if (!ug) return;
+        const g = giftsMap.get(String(ug.gift_id)) || {};
+        const owner = state.profilesMap.get(ug.owner_id);
+        openGiftInspector(g, ug.serial_number, ug.traits_json || null, owner?.username || '');
+      }));
       panel.querySelectorAll('[data-buy-gift]').forEach((b) => b.addEventListener('click', async () => {
         if (isBanActive(state.profile?.ban_market_until)) return toast(`Бан на NFT-маркет (${formatBanUntil(state.profile.ban_market_until)})`, true);
         const giftId = b.dataset.buyGift;
@@ -1394,7 +1442,6 @@
           if (msg.toLowerCase().includes('insufficient') || msg.includes('недостаточно')) {
             return toast(`Недостаточно RZ коинов (баланс: ${fmtCoins(balBefore)} RZ, нужно ${fmtCoins(price)} RZ)`, true);
           }
-          // Fallback: atomic-like client mint if RPC is missing/blocked by RLS
           const nextBal = Number((balBefore - price).toFixed(2));
           const { error: updErr } = await sb.from('profiles').update({ rz_coins: nextBal }).eq('id', state.session.user.id);
           if (updErr) return toast(rpcAttempt.error.message, true);
@@ -1413,7 +1460,6 @@
           rpcRes = rpcAttempt.data;
         }
 
-        // Проверка списания: если RPC не списал баланс, списываем принудительно
         const { data: afterProfile } = await sb.from('profiles').select('rz_coins').eq('id', state.session.user.id).single();
         const balAfter = Number(afterProfile?.rz_coins ?? balBefore);
         if (balAfter >= balBefore && price > 0) {
@@ -1842,7 +1888,7 @@
 
     async function renderDmPanel() {
       document.getElementById('feed-title').textContent = 'Личные сообщения';
-      document.getElementById('feed-subtitle').textContent = 'Чаты Room Zero';
+      document.getElementById('feed-subtitle').textContent = 'Чаты Room Zero · Передача NFT подарков (комиссия 15 RZ)';
       const panel = document.getElementById('dm-panel');
       const users = Array.from(state.profilesMap.values())
         .filter((u) => u.id !== state.session.user.id && (!state.dmSearch || u.username.toLowerCase().includes(state.dmSearch.toLowerCase())));
@@ -1851,6 +1897,9 @@
       const { data: msgs } = state.dmPeerId
         ? await sb.from('messages').select('*').or(`and(sender_id.eq.${state.session.user.id},recipient_id.eq.${state.dmPeerId}),and(sender_id.eq.${state.dmPeerId},recipient_id.eq.${state.session.user.id})`).order('created_at', { ascending: true })
         : { data: [] };
+
+      const giftsMap = new Map(state.nftGifts.map((g) => [String(g.id), g]));
+      const myFreeGifts = state.userGifts.filter((ug) => ug.owner_id === state.session.user.id && !ug.is_listed);
 
       panel.innerHTML = `
         <div class="dm-shell ${state.dmMobileChatOpen ? 'chat-open' : ''}">
@@ -1866,8 +1915,26 @@
             <div class="dm-topbar">
               <button id="dm-back-list" type="button" class="dm-mobile-back rz-btn px-2.5 py-1 text-xs">←</button>
               ${peer ? `<button type="button" data-open-profile="${esc(peer.id)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left" style="background:transparent;border:0;padding:0;">${renderFramedAvatar(peer, 34, null, false)}<div class="min-w-0 flex-1"><div class="truncate text-sm font-bold text-white">${esc(peer.username)} <span class="text-xs font-normal rz-accent-text">→ профиль</span></div><div class="text-xs text-gray-400">${peer.is_admin ? 'Администратор' : 'Участник'}</div></div></button>` : '<span class="text-sm text-gray-400">Выберите собеседника</span>'}
+              ${peer ? `<button id="dm-toggle-gift-picker" type="button" class="rz-gold-pill" style="font-size:11px;padding:4px 10px;">🎁 Подарить (15 RZ)</button>` : ''}
             </div>
             <div id="dm-messages" class="dm-feed">
+              <div id="dm-gift-picker" class="hidden rz-card p-3 mb-2 space-y-2" style="background:var(--panel2);">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white">Выберите подарок для ${esc(peer?.username || 'собеседника')}</span>
+                  <span class="text-amber-300">Комиссия: 15 RZ</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  ${myFreeGifts.length ? myFreeGifts.map((ug) => {
+                    const g = giftsMap.get(String(ug.gift_id)) || {};
+                    const app = appraiseGiftRarity(g, ug.serial_number, ug.traits_json || null);
+                    return `
+                      <button type="button" data-send-gift-ug="${esc(ug.id)}" class="rz-btn p-2 text-left flex flex-col gap-1" style="border-radius:10px;">
+                        <div class="text-xs font-bold text-white truncate">${esc(g.title || 'NFT')} #${ug.serial_number}</div>
+                        <span class="rarity-pill ${app.overall.key}" style="font-size:9px;padding:1px 6px;">${pctFromRank(RARITY_RANK[app.overall.key], app.isFusion)}</span>
+                      </button>`;
+                  }).join('') : '<div class="col-span-full text-xs text-gray-400">Нет свободных подарков для передачи (снимите с продажи в маркете).</div>'}
+                </div>
+              </div>
               ${(msgs || []).length ? (msgs || []).map((m) => `<div class="dm-bubble ${m.sender_id === state.session.user.id ? 'mine' : 'theirs'}">${esc(m.body)}<span style="display:block;font-size:10px;opacity:0.6;text-align:right;margin-top:3px;">${new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('') : '<div class="text-center text-xs text-gray-500 my-auto">Напишите первое сообщение</div>'}
             </div>
             <form id="dm-form" class="dm-composer">
@@ -1881,6 +1948,31 @@
       bindProfileLinks(panel);
       document.getElementById('dm-search').addEventListener('input', async (e) => { state.dmSearch = e.target.value; await renderDmPanel(); });
       document.getElementById('dm-back-list')?.addEventListener('click', async () => { state.dmMobileChatOpen = false; await renderDmPanel(); });
+      document.getElementById('dm-toggle-gift-picker')?.addEventListener('click', () => {
+        document.getElementById('dm-gift-picker')?.classList.toggle('hidden');
+      });
+      panel.querySelectorAll('[data-send-gift-ug]').forEach((btn) => btn.addEventListener('click', async () => {
+        if (!peer) return;
+        const ugId = btn.dataset.sendGiftUg;
+        const ug = myFreeGifts.find(x => String(x.id) === String(ugId));
+        if (!ug) return toast('Подарок не найден', true);
+        const g = giftsMap.get(String(ug.gift_id)) || {};
+        const fee = 15;
+        try {
+          await deductUserBalanceStrict(fee, `Комиссия за передачу NFT #${ug.serial_number} пользователю ${peer.username}`, 'gift_transfer_fee');
+          const { error: tErr } = await sb.from('user_gifts').update({ owner_id: peer.id, is_listed: false, listing_price: null }).eq('id', ug.id).eq('owner_id', state.session.user.id);
+          if (tErr) throw tErr;
+          await sb.from('messages').insert({
+            sender_id: state.session.user.id,
+            recipient_id: peer.id,
+            body: `🎁 Передан NFT подарок: ${g.title || 'Подарок'} #${ug.serial_number} (комиссия 15 RZ)`,
+          });
+          toast(`Подарок передан ${peer.username} (комиссия 15 RZ)`);
+          await loadAllData();
+        } catch (err) {
+          toast(err.message || 'Ошибка передачи подарка', true);
+        }
+      }));
       panel.querySelectorAll('[data-dm-peer]').forEach((btn) => btn.addEventListener('click', async () => { state.dmPeerId = btn.dataset.dmPeer; state.dmMobileChatOpen = true; await renderDmPanel(); }));
       document.getElementById('dm-form').addEventListener('submit', async (e) => {
         e.preventDefault();
