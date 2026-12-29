@@ -422,6 +422,68 @@
       admin: 'Особая рамка админа',
     };
 
+    
+    const SYSTEM_BOT_ID = '00000000-0000-0000-0000-000000000000';
+    const SYSTEM_BOT_PROFILE = {
+      id: SYSTEM_BOT_ID,
+      username: 'Room Zero',
+      avatar_url: '',
+      bio: 'Официальный системный аккаунт платформы Room Zero. Сюда приходят уведомления об упоминаниях (@ник), ответах на комментарии и важная информация об аккаунте. Ответы в этот чат отключены.',
+      is_admin: true,
+      is_system: true,
+      active_frame: 'admin',
+      rz_coins: 0,
+    };
+    function isSystemPeer(id) { return String(id) === SYSTEM_BOT_ID; }
+    function loadSystemNotifs() {
+      try { return JSON.parse(localStorage.getItem('rz_system_notifs') || '[]'); } catch { return []; }
+    }
+    function saveSystemNotifs(list) {
+      try { localStorage.setItem('rz_system_notifs', JSON.stringify((list || []).slice(-120))); } catch {}
+    }
+    function pushSystemNotification(text, meta = {}) {
+      const uid = state.session?.user?.id;
+      if (!uid || !text) return;
+      const list = loadSystemNotifs();
+      const key = meta.dedupeKey || '';
+      if (key && list.some((n) => n.user_id === uid && n.dedupeKey === key)) return;
+      list.push({
+        id: 'sys_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        user_id: uid,
+        body: text,
+        created_at: new Date().toISOString(),
+        dedupeKey: key,
+      });
+      saveSystemNotifs(list);
+    }
+    function extractMentions(text) {
+      const matches = String(text || '').match(/@([a-zA-Z0-9_\-а-яА-ЯёЁ]{2,32})/g) || [];
+      return matches.map((m) => m.slice(1).toLowerCase());
+    }
+    async function notifyMentionsInText(text, sourceLabel, threadId = null, commentId = null) {
+      const names = extractMentions(text);
+      if (!names.length) return;
+      const myId = state.session?.user?.id;
+      const myName = state.profile?.username || 'Участник';
+      for (const p of state.profilesMap.values()) {
+        if (!p.username || p.id === myId) continue;
+        if (names.includes(String(p.username).toLowerCase())) {
+          const msgBody = `🔔 @${myName} упомянул вас ${sourceLabel}: «${String(text).slice(0, 140)}»`;
+          try {
+            await sb.from('messages').insert({
+              sender_id: myId,
+              recipient_id: p.id,
+              body: msgBody,
+            });
+          } catch (_) {}
+          // Если упоминание в текущем сеансе касается самого пользователя (например, тест)
+          if (p.id === myId) {
+            pushSystemNotification(msgBody, { dedupeKey: `mention_${threadId}_${commentId}_${Date.now()}` });
+          }
+        }
+      }
+    }
+
     const state = {
       session: null, profile: null, profilesMap: new Map(),
       categories: [], banners: [], badgesByUser: new Map(),
@@ -1091,7 +1153,24 @@ const bgLayerHtml = `
 
       state.profilesMap.clear();
       for (const p of profilesRes.data || []) state.profilesMap.set(p.id, p);
+      state.profilesMap.set(SYSTEM_BOT_ID, SYSTEM_BOT_PROFILE);
       state.profile = state.profilesMap.get(state.session.user.id) || null;
+      if (state.profile) {
+        const accInfoKey = `acc_info_${state.profile.id}_${state.profile.is_admin ? 'adm' : 'usr'}`;
+        const existing = loadSystemNotifs().filter((n) => n.user_id === state.profile.id);
+        if (!existing.some((n) => n.dedupeKey === accInfoKey)) {
+          const bans = [];
+          if (isBanActive(state.profile.ban_posting_until)) bans.push('посты ' + formatBanUntil(state.profile.ban_posting_until));
+          if (isBanActive(state.profile.ban_wallet_until)) bans.push('кошелёк ' + formatBanUntil(state.profile.ban_wallet_until));
+          if (isBanActive(state.profile.ban_market_until)) bans.push('маркет ' + formatBanUntil(state.profile.ban_market_until));
+          if (isBanActive(state.profile.ban_casino_until)) bans.push('казино ' + formatBanUntil(state.profile.ban_casino_until));
+          const banTxt = bans.length ? bans.join(', ') : 'активных ограничений нет';
+          pushSystemNotification(
+            `ℹ️ Информация об аккаунте: ник @${state.profile.username} · роль: ${state.profile.is_admin ? 'Администратор' : 'Участник'} · баланс: ${fmtCoins(state.profile.rz_coins)} RZ · рамка: ${FRAME_LABELS[state.profile.is_admin ? 'admin' : (state.profile.active_frame || 'none')] || 'none'} · ограничения: ${banTxt}.`,
+            { dedupeKey: accInfoKey }
+          );
+        }
+      }
       if (state.profile?.is_banned) {
         const untilMs = state.profile.banned_until ? new Date(state.profile.banned_until).getTime() : null;
         if (untilMs && untilMs <= Date.now()) {
@@ -2326,6 +2405,18 @@ const bgLayerHtml = `
         }
         if (res.error) return toast(res.error.message, true);
         if (usedBodyFallback) toast('Комментарий сохранён (используется колонка body)');
+        const myName = state.profile?.username || 'Участник';
+        if (activeReplyTo && activeReplyTo.author_id && activeReplyTo.author_id !== state.session.user.id) {
+          const replyMsg = `💬 @${myName} ответил на ваш комментарий в «${t.title}»: «${body.slice(0, 140)}»`;
+          try {
+            await sb.from('messages').insert({
+              sender_id: state.session.user.id,
+              recipient_id: activeReplyTo.author_id,
+              body: replyMsg,
+            });
+          } catch (_) {}
+        }
+        await notifyMentionsInText(body, `в комментариях к «${t.title}»`, t.id, res.data?.id || null);
         state.replyToCommentId = null;
         await renderThreadDetail();
       });
@@ -2335,13 +2426,31 @@ const bgLayerHtml = `
       document.getElementById('feed-title').textContent = 'Личные сообщения';
       document.getElementById('feed-subtitle').textContent = 'Чаты Room Zero · Передача NFT подарков (комиссия 15 RZ)';
       const panel = document.getElementById('dm-panel');
-      const users = Array.from(state.profilesMap.values())
-        .filter((u) => u.id !== state.session.user.id && (!state.dmSearch || u.username.toLowerCase().includes(state.dmSearch.toLowerCase())));
-      if (!state.dmPeerId && users.length) state.dmPeerId = users[0].id;
-      const peer = state.profilesMap.get(state.dmPeerId);
-      const { data: msgs } = state.dmPeerId
-        ? await sb.from('messages').select('*').or(`and(sender_id.eq.${state.session.user.id},recipient_id.eq.${state.dmPeerId}),and(sender_id.eq.${state.dmPeerId},recipient_id.eq.${state.session.user.id})`).order('created_at', { ascending: true })
-        : { data: [] };
+      const sysMatch = !state.dmSearch || 'room zero'.includes(state.dmSearch.toLowerCase()) || 'система'.includes(state.dmSearch.toLowerCase());
+      const otherUsers = Array.from(state.profilesMap.values())
+        .filter((u) => u.id !== state.session.user.id && u.id !== SYSTEM_BOT_ID && (!state.dmSearch || u.username.toLowerCase().includes(state.dmSearch.toLowerCase())));
+      const users = sysMatch ? [SYSTEM_BOT_PROFILE, ...otherUsers] : otherUsers;
+      if (!state.dmPeerId) state.dmPeerId = SYSTEM_BOT_ID;
+      const peer = state.profilesMap.get(state.dmPeerId) || SYSTEM_BOT_PROFILE;
+      const peerIsSystem = isSystemPeer(state.dmPeerId);
+
+      const sysNotifs = loadSystemNotifs().filter((n) => n.user_id === state.session.user.id);
+      let msgs = [];
+      if (peerIsSystem) {
+        const { data: incomingSys } = await sb.from('messages')
+          .select('*')
+          .eq('recipient_id', state.session.user.id)
+          .order('created_at', { ascending: true })
+          .limit(60);
+        const notifMsgs = (incomingSys || [])
+          .filter((m) => String(m.body || '').includes('🔔') || String(m.body || '').includes('💬') || String(m.body || '').includes('ℹ️') || m.sender_id === SYSTEM_BOT_ID)
+          .map((m) => ({ id: m.id, sender_id: SYSTEM_BOT_ID, body: m.body, created_at: m.created_at }));
+        const localMsgs = sysNotifs.map((n) => ({ id: n.id, sender_id: SYSTEM_BOT_ID, body: n.body, created_at: n.created_at }));
+        msgs = [...localMsgs, ...notifMsgs].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      } else if (state.dmPeerId) {
+        const res = await sb.from('messages').select('*').or(`and(sender_id.eq.${state.session.user.id},recipient_id.eq.${state.dmPeerId}),and(sender_id.eq.${state.dmPeerId},recipient_id.eq.${state.session.user.id})`).order('created_at', { ascending: true });
+        msgs = res.data || [];
+      }
 
       const giftsMap = new Map(state.nftGifts.map((g) => [String(g.id), g]));
       const myFreeGifts = state.userGifts.filter((ug) => ug.owner_id === state.session.user.id && !ug.is_listed);
@@ -2353,14 +2462,22 @@ const bgLayerHtml = `
               <input id="dm-search" type="search" value="${esc(state.dmSearch)}" placeholder="Поиск чата..." class="input-soft" style="padding:7px 10px;font-size:12px;" />
             </div>
             <div class="dm-chat-list">
-              ${users.map((u) => `<button type="button" data-dm-peer="${esc(u.id)}" class="dm-chat-item ${u.id === state.dmPeerId ? 'active' : ''}">${renderFramedAvatar(u, 36, null, false)}<div class="min-w-0 flex-1"><div class="truncate text-sm font-semibold">${esc(u.username)}</div><div class="text-xs text-gray-500">${u.is_admin ? 'Админ' : 'Участник'}</div></div></button>`).join('')}
+              ${users.map((u) => {
+                const isSys = isSystemPeer(u.id);
+                const av = isSys
+                  ? `<span class="rz-accent-bg flex h-9 w-9 items-center justify-center text-xs font-black flex-shrink-0">RZ</span>`
+                  : renderFramedAvatar(u, 36, null, false);
+                return `<button type="button" data-dm-peer="${esc(u.id)}" class="dm-chat-item ${u.id === state.dmPeerId ? 'active' : ''}">${av}<div class="min-w-0 flex-1"><div class="truncate text-sm font-semibold">${esc(u.username)} ${isSys ? '<span class="rz-pill-btn" style="font-size:9px;padding:1px 6px;">BOT</span>' : ''}</div><div class="text-xs text-gray-500">${isSys ? 'Уведомления и аккаунт' : (u.is_admin ? 'Админ' : 'Участник')}</div></div></button>`;
+              }).join('')}
             </div>
           </div>
           <div class="dm-chat-pane">
             <div class="dm-topbar">
               <button id="dm-back-list" type="button" class="dm-mobile-back rz-btn px-2.5 py-1 text-xs">←</button>
-              ${peer ? `<button type="button" data-open-profile="${esc(peer.id)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left" style="background:transparent;border:0;padding:0;">${renderFramedAvatar(peer, 34, null, false)}<div class="min-w-0 flex-1"><div class="truncate text-sm font-bold text-white">${esc(peer.username)} <span class="text-xs font-normal rz-accent-text">→ профиль</span></div><div class="text-xs text-gray-400">${peer.is_admin ? 'Администратор' : 'Участник'}</div></div></button>` : '<span class="text-sm text-gray-400">Выберите собеседника</span>'}
-              ${peer ? `<button id="dm-toggle-gift-picker" type="button" class="rz-gold-pill" style="font-size:11px;padding:4px 10px;">🎁 Подарить (15 RZ)</button>` : ''}
+              ${peer ? (peerIsSystem
+                ? `<div class="flex items-center gap-2.5 min-w-0 flex-1"><span class="rz-accent-bg flex h-9 w-9 items-center justify-center text-xs font-black flex-shrink-0">RZ</span><div class="min-w-0 flex-1"><div class="truncate text-sm font-bold text-white">Room Zero <span class="rz-pill-btn" style="font-size:9px;padding:1px 6px;">СИСТЕМА</span></div><div class="text-xs text-gray-400">Только чтение · Упоминания, ответы и данные аккаунта</div></div></div>`
+                : `<button type="button" data-open-profile="${esc(peer.id)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left" style="background:transparent;border:0;padding:0;">${renderFramedAvatar(peer, 34, null, false)}<div class="min-w-0 flex-1"><div class="truncate text-sm font-bold text-white">${esc(peer.username)} <span class="text-xs font-normal rz-accent-text">→ профиль</span></div><div class="text-xs text-gray-400">${peer.is_admin ? 'Администратор' : 'Участник'}</div></div></button>`) : '<span class="text-sm text-gray-400">Выберите собеседника</span>'}
+              ${peer && !peerIsSystem ? `<button id="dm-toggle-gift-picker" type="button" class="rz-gold-pill" style="font-size:11px;padding:4px 10px;">🎁 Подарить (15 RZ)</button>` : ''}
             </div>
             <div id="dm-messages" class="dm-feed">
               <div id="dm-gift-picker" class="hidden rz-card p-3 mb-2 space-y-2" style="background:var(--panel2);">
@@ -2386,10 +2503,12 @@ const bgLayerHtml = `
               </div>
               ${(msgs || []).length ? (msgs || []).map((m) => `<div class="dm-bubble ${m.sender_id === state.session.user.id ? 'mine' : 'theirs'}">${esc(m.body)}<span style="display:block;font-size:10px;opacity:0.6;text-align:right;margin-top:3px;">${new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('') : '<div class="text-center text-xs text-gray-500 my-auto">Напишите первое сообщение</div>'}
             </div>
-            <form id="dm-form" class="dm-composer">
-              <input id="dm-input" type="text" required placeholder="Сообщение..." class="input-soft flex-1" />
-              <button type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Отправить</button>
-            </form>
+            ${peerIsSystem
+              ? `<div class="dm-composer justify-center text-xs text-gray-400">🔒 Системному аккаунту Room Zero нельзя написать — здесь отображаются только уведомления и информация об аккаунте.</div>`
+              : `<form id="dm-form" class="dm-composer">
+                  <input id="dm-input" type="text" required placeholder="Сообщение..." class="input-soft flex-1" />
+                  <button type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Отправить</button>
+                </form>`}
           </div>
         </div>`;
 
@@ -2446,7 +2565,7 @@ const bgLayerHtml = `
         }
       }));
       panel.querySelectorAll('[data-dm-peer]').forEach((btn) => btn.addEventListener('click', async () => { state.dmPeerId = btn.dataset.dmPeer; state.dmMobileChatOpen = true; await renderDmPanel(); }));
-      document.getElementById('dm-form').addEventListener('submit', async (e) => {
+      document.getElementById('dm-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const body = document.getElementById('dm-input').value.trim();
         if (!body || !state.dmPeerId) return;
@@ -2846,8 +2965,9 @@ const bgLayerHtml = `
           body: document.getElementById('thread-body').value.trim(),
           image_url, video_url,
         };
-        const { error } = await sb.from('threads').insert(basePayload);
+        const { data: createdThread, error } = await sb.from('threads').insert(basePayload).select('id').maybeSingle();
         if (error) throw error;
+        await notifyMentionsInText(`${basePayload.title} ${basePayload.body}`, 'в посте', createdThread?.id || null, null);
         await sb.rpc('admin_add_coins', { target_user_id: state.session.user.id, amount_to_add: 5, reason: 'Создание поста' });
         document.getElementById('thread-form').reset(); closeThreadModal(); toast('Пост опубликован (+5 RZ)'); await loadAllData();
       } catch (err) { toast(err.message || 'Ошибка публикации', true); } finally { btn.disabled = false; }
