@@ -2063,14 +2063,14 @@ const bgLayerHtml = `
         const g = giftsMap.get(String(ug.gift_id)) || {};
         openGiftInspector(g, ug.serial_number, ug.traits_json || null, p.username);
       }));
-      sb.from('posts').select('id,thread_id,body,created_at').eq('author_id', p.id).order('created_at', { ascending: false }).limit(30).then(({ data: uComments }) => {
+      sb.from('posts').select('id,thread_id,content,created_at').eq('author_id', p.id).order('created_at', { ascending: false }).limit(30).then(({ data: uComments }) => {
         const box = document.getElementById('profile-user-comments');
         if (!box) return;
         const tMap = new Map(state.threads.map((x) => [String(x.id), x]));
         const rows = uComments || [];
         box.innerHTML = `<h3 class="text-sm font-bold text-white">Комментарии (${rows.length})</h3>` + (rows.length ? rows.map((c) => {
           const th = tMap.get(String(c.thread_id));
-          return `<button type="button" data-jump-thread="${esc(c.thread_id)}" data-jump-comment="${esc(c.id)}" class="rz-btn block w-full p-3 text-left" style="border-radius:12px;"><div class="text-xs rz-accent-text font-semibold">К посту: ${esc(th?.title || 'Пост')}</div><div class="text-sm text-gray-200 mt-1 truncate">${esc(c.body)}</div></button>`;
+          return `<button type="button" data-jump-thread="${esc(c.thread_id)}" data-jump-comment="${esc(c.id)}" class="rz-btn block w-full p-3 text-left" style="border-radius:12px;"><div class="text-xs rz-accent-text font-semibold">К посту: ${esc(th?.title || 'Пост')}</div><div class="text-sm text-gray-200 mt-1 truncate">${esc(c.content)}</div></button>`;
         }).join('') : '<div class="text-xs text-gray-500">Комментариев пока нет</div>');
         box.querySelectorAll('[data-jump-thread]').forEach((el) => el.addEventListener('click', async () => {
           state.activeThreadId = el.dataset.jumpThread;
@@ -2107,6 +2107,19 @@ const bgLayerHtml = `
       await loadAllData();
     }
 
+    function loadLocalReplyMap() {
+      try { return JSON.parse(localStorage.getItem('rz_comment_replies') || '{}'); } catch { return {}; }
+    }
+    function saveLocalReplyMap(map) {
+      try { localStorage.setItem('rz_comment_replies', JSON.stringify(map)); } catch {}
+    }
+    function loadLocalCommentLikes() {
+      try { return JSON.parse(localStorage.getItem('rz_comment_likes') || '{}'); } catch { return {}; }
+    }
+    function saveLocalCommentLikes(map) {
+      try { localStorage.setItem('rz_comment_likes', JSON.stringify(map)); } catch {}
+    }
+
     async function renderThreadDetail() {
       const t = state.threads.find((x) => String(x.id) === String(state.activeThreadId));
       const wrap = document.getElementById('thread-detail');
@@ -2116,6 +2129,89 @@ const bgLayerHtml = `
       const cat = catsMap.get(String(t.category_id));
       const author = state.profilesMap.get(t.author_id);
       const { data: comments } = await sb.from('posts').select('*').eq('thread_id', t.id).order('created_at', { ascending: true });
+      const rows = comments || [];
+
+      // Загрузка плюсиков на комментариях (с поддержкой таблицы comment_likes и localStorage fallback)
+      const localLikes = loadLocalCommentLikes();
+      let dbCommentLikes = null;
+      if (rows.length) {
+        const ids = rows.map((c) => c.id);
+        const clRes = await sb.from('comment_likes').select('comment_id,user_id').in('comment_id', ids);
+        if (!clRes.error) dbCommentLikes = clRes.data || [];
+      }
+
+      const likeCounts = new Map();
+      const likedByMe = new Set();
+      if (dbCommentLikes !== null) {
+        for (const r of dbCommentLikes) {
+          const k = String(r.comment_id);
+          likeCounts.set(k, (likeCounts.get(k) || 0) + 1);
+          if (r.user_id === state.session.user.id) likedByMe.add(k);
+        }
+      } else {
+        for (const c of rows) {
+          const k = String(c.id);
+          const usersArr = Array.isArray(localLikes[k]) ? localLikes[k] : [];
+          likeCounts.set(k, usersArr.length);
+          if (usersArr.includes(state.session.user.id)) likedByMe.add(k);
+        }
+      }
+
+      // Связка ответов (из колонки parent_id, если есть, + localStorage fallback)
+      const localReplies = loadLocalReplyMap();
+      const parentOf = new Map();
+      for (const c of rows) {
+        const k = String(c.id);
+        if (c.parent_id) parentOf.set(k, String(c.parent_id));
+        else if (localReplies[k]) parentOf.set(k, String(localReplies[k]));
+      }
+
+      const childrenByParent = new Map();
+      const roots = [];
+      const rowMap = new Map(rows.map((c) => [String(c.id), c]));
+      for (const c of rows) {
+        const k = String(c.id);
+        const pId = parentOf.get(k);
+        if (pId && pId !== k && rowMap.has(pId)) {
+          const arr = childrenByParent.get(pId) || [];
+          arr.push(c);
+          childrenByParent.set(pId, arr);
+        } else {
+          roots.push(c);
+        }
+      }
+
+      const activeReplyTo = state.replyToCommentId && rowMap.has(String(state.replyToCommentId))
+        ? rowMap.get(String(state.replyToCommentId))
+        : null;
+
+      const renderCommentNode = (c, depth = 0) => {
+        const cAuthor = state.profilesMap.get(c.author_id);
+        const k = String(c.id);
+        const isFocused = String(c.id) === String(state.focusCommentId);
+        const isLiked = likedByMe.has(k);
+        const cnt = likeCounts.get(k) || 0;
+        const replies = childrenByParent.get(k) || [];
+        return `
+          <div style="${depth > 0 ? 'margin-left:20px;padding-left:12px;border-left:2px solid var(--line);' : ''}" class="space-y-2">
+            <div id="comment-${esc(c.id)}" class="p-3 text-sm text-gray-200" style="background:${isFocused ? 'var(--accent-soft)' : 'var(--bg)'};border:${isFocused ? '1px solid var(--accent-border)' : '1px solid var(--line-soft)'};border-radius:12px;">
+              <div class="flex items-center justify-between gap-2 text-xs text-gray-400">
+                <div class="flex items-center gap-2">
+                  ${renderFramedAvatar(cAuthor, 24, null, false)}
+                  ${renderAuthorBadge(cAuthor)}
+                  <span>• ${new Date(c.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+              </div>
+              <p class="mt-1.5 whitespace-pre-line">${esc(c.content)}</p>
+              <div class="mt-2 flex items-center gap-2 text-xs">
+                <button type="button" data-like-comment="${esc(c.id)}" data-comment-author="${esc(c.author_id)}" class="px-2.5 py-0.5 ${isLiked ? 'rz-accent-soft font-semibold' : 'rz-btn'}" style="border-radius:8px;">▲ ${cnt}</button>
+                <button type="button" data-reply-comment="${esc(c.id)}" class="rz-pill-btn">Ответить</button>
+              </div>
+            </div>
+            ${replies.map((r) => renderCommentNode(r, Math.min(depth + 1, 3))).join('')}
+          </div>`;
+      };
+
       document.getElementById('feed-title').textContent = t.title;
       wrap.innerHTML = `
         <article class="rz-card p-5">
@@ -2125,24 +2221,87 @@ const bgLayerHtml = `
           ${renderMediaBlock(t.image_url, t.video_url, Boolean(cat?.is_restricted))}
         </article>
         <div class="rz-card p-4 space-y-3">
-          <h3 class="text-sm font-bold text-white">Комментарии (${(comments || []).length})</h3>
-          ${(comments || []).map((c) => `<div id="comment-${esc(c.id)}" class="p-3 text-sm text-gray-200" style="background:${String(c.id) === String(state.focusCommentId) ? 'var(--accent-soft)' : 'var(--bg)'};border:${String(c.id) === String(state.focusCommentId) ? '1px solid var(--accent-border)' : '0'};border-radius:12px;"><div class="text-xs text-gray-400">${renderAuthorBadge(state.profilesMap.get(c.author_id))}</div><p class="mt-1">${esc(c.body)}</p></div>`).join('')}
+          <h3 class="text-sm font-bold text-white">Комментарии (${rows.length})</h3>
+          <div class="space-y-2.5">${roots.map((c) => renderCommentNode(c, 0)).join('')}</div>
+          ${activeReplyTo ? `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs rz-accent-soft" style="border-radius:10px;">
+              <span class="truncate">Ответ на комментарий <strong>${esc(state.profilesMap.get(activeReplyTo.author_id)?.username || 'участника')}</strong>: ${esc(activeReplyTo.content)}</span>
+              <button id="cancel-reply-btn" type="button" class="rz-btn px-2 py-0.5">✕</button>
+            </div>` : ''}
           <form id="comment-form" class="flex gap-2">
-            <input id="comment-input" type="text" required placeholder="Написать комментарий..." class="input-soft flex-1" />
+            <input id="comment-input" type="text" required placeholder="${activeReplyTo ? 'Написать ответ...' : 'Написать комментарий...'}" class="input-soft flex-1" />
             <button type="submit" class="rz-accent-bg px-4 py-2 text-xs font-semibold">Отправить</button>
           </form>
         </div>`;
+
       bindProfileLinks(wrap);
       if (state.focusCommentId) {
         const el = document.getElementById('comment-' + state.focusCommentId);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
+
+      document.getElementById('cancel-reply-btn')?.addEventListener('click', async () => {
+        state.replyToCommentId = null;
+        await renderThreadDetail();
+      });
+
+      wrap.querySelectorAll('[data-reply-comment]').forEach((btn) => btn.addEventListener('click', async () => {
+        state.replyToCommentId = btn.dataset.replyComment;
+        await renderThreadDetail();
+        document.getElementById('comment-input')?.focus();
+      }));
+
+      wrap.querySelectorAll('[data-like-comment]').forEach((btn) => btn.addEventListener('click', async () => {
+        const commentId = String(btn.dataset.likeComment);
+        const cAuthorId = btn.dataset.commentAuthor;
+        const alreadyLiked = likedByMe.has(commentId);
+
+        if (dbCommentLikes !== null) {
+          if (alreadyLiked) {
+            const { error } = await sb.from('comment_likes').delete().eq('comment_id', commentId).eq('user_id', state.session.user.id);
+            if (error) return toast(error.message, true);
+          } else {
+            const { error } = await sb.from('comment_likes').insert({ comment_id: commentId, user_id: state.session.user.id });
+            if (error) return toast(error.message, true);
+            if (cAuthorId && cAuthorId !== state.session.user.id) {
+              sb.rpc('admin_add_coins', { target_user_id: cAuthorId, amount_to_add: 2, reason: 'Плюсик за комментарий' }).then(() => {});
+            }
+          }
+        } else {
+          const cur = loadLocalCommentLikes();
+          const arr = Array.isArray(cur[commentId]) ? cur[commentId] : [];
+          if (alreadyLiked) {
+            cur[commentId] = arr.filter((id) => id !== state.session.user.id);
+          } else {
+            cur[commentId] = Array.from(new Set([...arr, state.session.user.id]));
+            if (cAuthorId && cAuthorId !== state.session.user.id) {
+              sb.rpc('admin_add_coins', { target_user_id: cAuthorId, amount_to_add: 2, reason: 'Плюсик за комментарий' }).then(() => {});
+            }
+          }
+          saveLocalCommentLikes(cur);
+        }
+        await renderThreadDetail();
+      }));
+
       document.getElementById('comment-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const body = document.getElementById('comment-input').value.trim();
         if (!body) return;
-        const { error } = await sb.from('posts').insert({ thread_id: t.id, author_id: state.session.user.id, body });
-        if (error) return toast(error.message, true);
+        const parentId = activeReplyTo ? activeReplyTo.id : null;
+        const payload = { thread_id: t.id, author_id: state.session.user.id, content: body };
+        if (parentId) payload.parent_id = parentId;
+
+        let res = await sb.from('posts').insert(payload).select('id').maybeSingle();
+        if (res.error && parentId && String(res.error.message || '').includes('parent_id')) {
+          res = await sb.from('posts').insert({ thread_id: t.id, author_id: state.session.user.id, content: body }).select('id').maybeSingle();
+          if (!res.error && res.data?.id) {
+            const map = loadLocalReplyMap();
+            map[String(res.data.id)] = String(parentId);
+            saveLocalReplyMap(map);
+          }
+        }
+        if (res.error) return toast(res.error.message, true);
+        state.replyToCommentId = null;
         await renderThreadDetail();
       });
     }
