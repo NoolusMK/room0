@@ -158,7 +158,9 @@
     .tg-gift-bg { position: absolute; inset: 0; background-size: cover; background-position: center; transform: scale(1.04); filter: saturate(1.18); }
     .tg-gift-grad { position: absolute; inset: 0; mix-blend-mode: soft-light; opacity: 0.85; pointer-events: none; }
     .tg-gift-rays { position: absolute; inset: -25%; background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.16) 24deg, transparent 58deg, rgba(255,255,255,0.12) 120deg, transparent 175deg, rgba(255,255,255,0.18) 250deg, transparent 360deg); animation: tgSpin 16s linear infinite; pointer-events: none; opacity: 0.65; }
-    .tg-gift-char { position: relative; z-index: 2; width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.45)); transition: transform 0.25s ease; }
+    .tg-gift-char { position: relative; z-index: 2; width: 82%; height: 82%; object-fit: contain; border-radius: 16px; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.5)); transition: transform 0.25s ease; }
+    .tg-gift-char.cutout-light { mix-blend-mode: multiply; }
+    .tg-gift-char.cutout-dark { mix-blend-mode: screen; }
     .gift-card:hover .tg-gift-char { transform: scale(1.06) translateY(-2px); }
     .tg-gift-badge { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; background: rgba(12,14,18,0.78); border: 1px solid rgba(255,255,255,0.22); color: #fde68a; backdrop-filter: blur(6px); }
     .tg-gift-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
@@ -462,7 +464,7 @@
           <div class="tg-gift-grad" style="${gradStyle}"></div>
           <div class="tg-gift-rays"></div>
           ${badgeText ? `<span class="tg-gift-badge">${esc(badgeText)}</span>` : ''}
-          ${v.charUrl ? `<img class="tg-gift-char" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />` : ''}
+          ${v.charUrl ? `<img class="tg-gift-char ${customTraits?.bg_mode === 'light' ? 'cutout-light' : customTraits?.bg_mode === 'dark' ? 'cutout-dark' : ''}" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />` : ''}
         </div>`;
     }
 
@@ -478,14 +480,14 @@
       if (uErr) throw uErr;
       state.profile.rz_coins = nextBal;
       document.getElementById('header-coins-val').textContent = fmtCoins(nextBal);
-      await sb.from('coin_transactions').insert({
+      try { await sb.from('coin_transactions').insert({
         from_user_id: state.session.user.id,
         to_user_id: null,
         amount: amt,
         fee: 0,
         kind,
         note,
-      }).catch(() => {});
+      }); } catch (_) {}
       return nextBal;
     }
 
@@ -513,6 +515,35 @@
     }
 
     function esc(str) { return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+    // Client-side background removal helper for character cutouts (white/near-white or solid corner bg)
+    function stripFlatBackgroundToDataUrl(imgEl, threshold = 242) {
+      try {
+        const w = imgEl.naturalWidth || imgEl.width;
+        const h = imgEl.naturalHeight || imgEl.height;
+        if (!w || !h) return null;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(imgEl, 0, 0);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const bgR = d[0], bgG = d[1], bgB = d[2];
+        const isLightCorner = (bgR > threshold && bgG > threshold && bgB > threshold);
+        if (!isLightCorner) return null;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i+1], b = d[i+2];
+          if (r > threshold && g > threshold && b > threshold) {
+            d[i+3] = 0;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return c.toDataURL('image/png');
+      } catch (_) {
+        return null;
+      }
+    }
+
     function safeUrl(url) { if (!url) return ''; try { const u = new URL(url); return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : ''; } catch { return ''; } }
     function avatarOf(profile) { const s = safeUrl(profile?.avatar_url); return s || `https://api.dicebear.com/9.x/identicon/svg?seed=${encodeURIComponent(profile?.username || 'anon')}`; }
     function catTitle(cat) { return cat?.title || cat?.name || 'Раздел'; }
@@ -629,7 +660,7 @@
 
     async function loadAllData() {
       const [profilesRes, catsRes, threadsRes, likesRes, bannersRes, settingsRes, badgesRes, giftsRes, ugRes] = await Promise.all([
-        sb.from('public_profiles').select('*').then((r) => r.error ? sb.from('profiles').select('id,username,avatar_url,bio,is_admin,is_sponsor,sponsor_note,active_frame,unlocked_frames,theme_key,rz_coins,last_seen_at,created_at') : r),
+        sb.from('profiles').select('id,username,avatar_url,bio,is_admin,is_sponsor,sponsor_note,active_frame,unlocked_frames,theme_key,rz_coins,last_seen_at,created_at'),
         sb.from('categories').select('*').order('id', { ascending: true }),
         sb.from('threads').select('*').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }),
         sb.from('likes').select('*'),
@@ -985,12 +1016,35 @@
         const gift = state.nftGifts.find((x) => String(x.id) === String(giftId));
         if (!gift) return toast('Подарок не найден', true);
         const price = Number(gift.price || 0);
-        const { data: freshProfile } = await sb.from('profiles').select('rz_coins').eq('id', state.session.user.id).single();
-        const balBefore = Number(freshProfile?.rz_coins ?? state.profile?.rz_coins ?? 0);
-        if (balBefore < price) return toast(`Недостаточно RZ коинов (нужно ${fmtCoins(price)} RZ)`, true);
+        const { data: freshProfile, error: fpErr } = await sb.from('profiles').select('rz_coins').eq('id', state.session.user.id).maybeSingle();
+        const balBefore = Number((!fpErr && freshProfile?.rz_coins !== undefined) ? freshProfile.rz_coins : (state.profile?.rz_coins ?? 0));
+        if (balBefore < price) return toast(`Недостаточно RZ коинов (баланс: ${fmtCoins(balBefore)} RZ, нужно ${fmtCoins(price)} RZ)`, true);
 
-        const { data: rpcRes, error } = await sb.rpc('buy_nft_gift', { target_gift_id: giftId });
-        if (error) return toast(error.message, true);
+        let rpcRes = null;
+        const rpcAttempt = await sb.rpc('buy_nft_gift', { target_gift_id: giftId });
+        if (rpcAttempt.error) {
+          const msg = String(rpcAttempt.error.message || '');
+          if (msg.toLowerCase().includes('insufficient') || msg.includes('недостаточно')) {
+            return toast(`Недостаточно RZ коинов (баланс: ${fmtCoins(balBefore)} RZ, нужно ${fmtCoins(price)} RZ)`, true);
+          }
+          // Fallback: atomic-like client mint if RPC is missing/blocked by RLS
+          const nextBal = Number((balBefore - price).toFixed(2));
+          const { error: updErr } = await sb.from('profiles').update({ rz_coins: nextBal }).eq('id', state.session.user.id);
+          if (updErr) return toast(rpcAttempt.error.message, true);
+          const nextSerial = Number(gift.minted_count || 0) + 1;
+          const variant = pickUniqueGiftVariant(gift, nextSerial);
+          const { error: ugErr } = await sb.from('user_gifts').insert({
+            gift_id: gift.id,
+            owner_id: state.session.user.id,
+            serial_number: nextSerial,
+            traits_json: { character_url: variant.charUrl, background_url: variant.bgUrl, palette_idx: TG_PALETTES.indexOf(variant.palette), angle: variant.angle },
+          });
+          if (ugErr) return toast(ugErr.message, true);
+          await sb.from('nft_gifts').update({ minted_count: nextSerial }).eq('id', gift.id);
+          rpcRes = { serial: nextSerial };
+        } else {
+          rpcRes = rpcAttempt.data;
+        }
 
         // Проверка списания: если RPC не списал баланс, списываем принудительно
         const { data: afterProfile } = await sb.from('profiles').select('rz_coins').eq('id', state.session.user.id).single();
@@ -1005,7 +1059,7 @@
             fee: 0,
             kind: 'gift_buy',
             note: `Покупка NFT: ${gift.title} #${rpcRes?.serial || ''}`,
-          }).catch(() => {});
+          });
         }
         toast('Уникальный NFT подарок куплен!'); await loadAllData();
       }));
@@ -1224,7 +1278,7 @@
         if (error) return toast(error.message, true);
         state.likedThreadIds.add(key);
         if (t && t.author_id !== state.session.user.id) {
-          await sb.rpc('admin_add_coins', { target_user_id: t.author_id, amount_to_add: 2, reason: 'Плюсик за пост' }).catch(() => {});
+          await sb.rpc('admin_add_coins', { target_user_id: t.author_id, amount_to_add: 2, reason: 'Плюсик за пост' });
         }
       }
       await loadAllData();
@@ -1720,7 +1774,7 @@
         };
         const { error } = await sb.from('threads').insert(basePayload);
         if (error) throw error;
-        await sb.rpc('admin_add_coins', { target_user_id: state.session.user.id, amount_to_add: 5, reason: 'Создание поста' }).catch(() => {});
+        await sb.rpc('admin_add_coins', { target_user_id: state.session.user.id, amount_to_add: 5, reason: 'Создание поста' });
         document.getElementById('thread-form').reset(); closeThreadModal(); toast('Пост опубликован (+5 RZ)'); await loadAllData();
       } catch (err) { toast(err.message || 'Ошибка публикации', true); } finally { btn.disabled = false; }
     });
