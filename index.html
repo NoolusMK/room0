@@ -481,7 +481,7 @@
         .map(g => safeUrl(g.image_url))
         .filter(Boolean);
       if (fallbackImgs.length) return fallbackImgs[(absH >> 3) % fallbackImgs.length];
-      return '';
+      return 'data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cdefs%3E%3CradialGradient id='r' cx='50%25' cy='45%25' r='65%25'%3E%3Cstop offset='0%25' stop-color='%23283044'/%3E%3Cstop offset='100%25' stop-color='%230b0e14'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='400' height='400' fill='url(%23r)'/%3E%3Ccircle cx='200' cy='200' r='135' fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='2'/%3E%3C/svg%3E';
     }
 
     function pickUniqueGiftVariant(gift, serialNumber = 1, customTraits = null) {
@@ -744,9 +744,9 @@
       const hasChar = Boolean(v.charUrl);
       const hasBg = Boolean(v.bgUrl);
       const bgOpacity = !hasChar ? '1' : (isFusion ? (isCross ? '0.68' : '0.52') : '0.42');
-      const bgLayerHtml = hasBg
-        ? `<div class="tg-gift-bg" style="background-image:url('${esc(v.bgUrl)}');opacity:${bgOpacity};z-index:1;${isFusion ? 'filter:saturate(1.08) contrast(0.95) brightness(0.82);transform:scale(1.02);' : ''}"></div>`
-        : '';
+const bgLayerHtml = `
+        <div class="tg-gift-bg" style="background-image:url('data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cdefs%3E%3CradialGradient id='r' cx='50%25' cy='45%25' r='65%25'%3E%3Cstop offset='0%25' stop-color='%23283044'/%3E%3Cstop offset='100%25' stop-color='%230b0e14'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='400' height='400' fill='url(%23r)'/%3E%3Ccircle cx='200' cy='200' r='135' fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='2'/%3E%3C/svg%3E');opacity:${isFusion ? '0.95' : '0.45'};z-index:0;"></div>
+        ${hasBg ? `<div class="tg-gift-bg" style="background-image:url('${esc(v.bgUrl)}');opacity:${bgOpacity};z-index:1;${isFusion ? 'filter:saturate(1.12) contrast(0.98) brightness(0.86);transform:scale(1.03);' : ''}"></div>` : ''}`;
       const charLayerHtml = hasChar
         ? `<img class="tg-gift-char" style="position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 24px rgba(0,0,0,0.72));z-index:3;mix-blend-mode:normal;" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />`
         : '';
@@ -1678,9 +1678,10 @@
           <div id="case-roulette-box" class="p-4 rounded-2xl text-center space-y-3" style="background:var(--bg);border:1px solid var(--line);">
             <div id="case-roulette-strip" class="grid grid-cols-3 gap-2.5 max-w-xl mx-auto">
               ${[0,1,2].map((i) => {
-                const sampleGift = state.nftGifts[i % Math.max(1, state.nftGifts.length)] || { title: 'Case Drop', rarity: 'rare' };
+                const sampleGift = state.nftGifts[i % Math.max(1, state.nftGifts.length)] || { title: 'Case Drop', rarity: 'mythic' };
                 const sampleSer = 100 + i * 77;
-                return `<div class="rounded-xl overflow-hidden border" style="border-color:var(--line-soft);">${renderTgGiftArtwork(sampleGift, sampleSer, null, 'CASE', '???')}</div>`;
+                const sampleTraits = { is_fusion: true, is_cross_collection: true, palette_idx: (i * 2) % TG_PALETTES.length, angle: 120 + i * 45 };
+                return `<div class="rounded-xl overflow-hidden border" style="border-color:var(--line-soft);">${renderTgGiftArtwork(sampleGift, sampleSer, sampleTraits, 'CASE', '???')}</div>`;
               }).join('')}
             </div>
             <div id="case-status-text" class="text-xs text-gray-400">Нажмите «Открыть кейс за 200 RZ», чтобы выбить уникальный сборный подарок</div>
@@ -1790,7 +1791,7 @@
 
           const randPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
           const chosenChar = charCandidates.length ? randPick(charCandidates) : { url: '', gift: giftsMap.get(String(selectedGifts[0].gift_id)) || {} };
-          let chosenBg = bgCandidates.length ? randPick(bgCandidates) : { url: '', gift: chosenChar.gift };
+          let chosenBg = bgCandidates.length ? randPick(bgCandidates) : { url: collectFallbackBgUrl(chosenChar.gift, Math.floor(Math.random()*99999), { is_fusion: true }), gift: chosenChar.gift };
 
           // Если в пуле есть фоны из других коллекций, даём высокий шанс вытянуть фон из другой коллекции
           const otherBgCandidates = bgCandidates.filter(b => String(b.gift?.id) !== String(chosenChar.gift?.id));
