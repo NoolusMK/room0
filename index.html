@@ -1666,6 +1666,23 @@ const bgLayerHtml = `
             </div>
           </div>
 
+          <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 pt-2" style="border-top:1px solid var(--line-soft);">
+            ${myGifts.length ? myGifts.map((ug) => {
+              const g = giftsMap.get(String(ug.gift_id)) || {};
+              const picked = state.fusionSelectedIds.includes(String(ug.id));
+              const app = appraiseGiftRarity(g, ug.serial_number, ug.traits_json || null);
+              return `
+                <button type="button" data-toggle-fusion="${esc(ug.id)}" class="gift-card tier-${app.overall.key} ${picked ? 'selected-fusion' : ''} text-left" style="padding:0;">
+                  ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}`, pctFromRank(RARITY_RANK[app.overall.key], app.isFusion))}
+                  <div class="p-2 w-full">
+                    <div class="text-[11px] font-bold text-white truncate">${esc(g.title || 'NFT')}</div>
+                    <div class="text-[10px] text-gray-400">${picked ? '✓ В синтезе' : 'Выбрать'}</div>
+                  </div>
+                </button>`;
+            }).join('') : '<div class="col-span-full text-xs text-gray-500 text-center py-3">У вас нет свободных подарков для синтеза (снимите их с продажи или купите в маркете).</div>'}
+          </div>
+        </div>
+
         <div class="rz-card p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1686,26 +1703,6 @@ const bgLayerHtml = `
             </div>
             <div id="case-status-text" class="text-xs text-gray-400">Нажмите «Открыть кейс за 200 RZ», чтобы выбить уникальный сборный подарок</div>
             <button id="open-case-btn" type="button" class="rz-accent-bg px-6 py-2.5 text-sm font-bold">📦 Открыть кейс за 200 RZ</button>
-          </div>
-        </div>
-
-        <div class="rz-card p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-white">⚗️ Синтез подарков (Fusion 2–6 шт.)</h3>
-            ${myGifts.length ? myGifts.map((ug) => {
-              const g = giftsMap.get(String(ug.gift_id)) || {};
-              const picked = state.fusionSelectedIds.includes(String(ug.id));
-              const app = appraiseGiftRarity(g, ug.serial_number, ug.traits_json || null);
-              return `
-                <button type="button" data-toggle-fusion="${esc(ug.id)}" class="gift-card tier-${app.overall.key} ${picked ? 'selected-fusion' : ''} text-left" style="padding:0;">
-                  ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}`, pctFromRank(RARITY_RANK[app.overall.key], app.isFusion))}
-                  <div class="p-2 w-full">
-                    <div class="text-[11px] font-bold text-white truncate">${esc(g.title || 'NFT')}</div>
-                    <div class="text-[10px] text-gray-400">${picked ? '✓ В синтезе' : 'Выбрать'}</div>
-                  </div>
-                </button>`;
-            }).join('') : '<div class="col-span-full text-xs text-gray-500 text-center py-3">У вас нет свободных подарков для синтеза (снимите их с продажи или купите в маркете).</div>'}
           </div>
         </div>`;
 
