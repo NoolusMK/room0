@@ -2070,7 +2070,7 @@ const bgLayerHtml = `
         const rows = uComments || [];
         box.innerHTML = `<h3 class="text-sm font-bold text-white">Комментарии (${rows.length})</h3>` + (rows.length ? rows.map((c) => {
           const th = tMap.get(String(c.thread_id));
-          return `<button type="button" data-jump-thread="${esc(c.thread_id)}" data-jump-comment="${esc(c.id)}" class="rz-btn block w-full p-3 text-left" style="border-radius:12px;"><div class="text-xs rz-accent-text font-semibold">К посту: ${esc(th?.title || 'Пост')}</div><div class="text-sm text-gray-200 mt-1 truncate">${esc(c.content)}</div></button>`;
+          return `<button type="button" data-jump-thread="${esc(c.thread_id)}" data-jump-comment="${esc(c.id)}" class="rz-btn block w-full p-3 text-left" style="border-radius:12px;"><div class="text-xs rz-accent-text font-semibold">К посту: ${esc(th?.title || 'Пост')}</div><div class="text-sm text-gray-200 mt-1 truncate">${esc(c.content ?? c.body ?? "")}</div></button>`;
         }).join('') : '<div class="text-xs text-gray-500">Комментариев пока нет</div>');
         box.querySelectorAll('[data-jump-thread]').forEach((el) => el.addEventListener('click', async () => {
           state.activeThreadId = el.dataset.jumpThread;
@@ -2202,7 +2202,7 @@ const bgLayerHtml = `
                   <span>• ${new Date(c.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
                 </div>
               </div>
-              <p class="mt-1.5 whitespace-pre-line">${esc(c.content)}</p>
+              <p class="mt-1.5 whitespace-pre-line">${esc(c.content ?? c.body ?? "")}</p>
               <div class="mt-2 flex items-center gap-2 text-xs">
                 <button type="button" data-like-comment="${esc(c.id)}" data-comment-author="${esc(c.author_id)}" class="px-2.5 py-0.5 ${isLiked ? 'rz-accent-soft font-semibold' : 'rz-btn'}" style="border-radius:8px;">▲ ${cnt}</button>
                 <button type="button" data-reply-comment="${esc(c.id)}" class="rz-pill-btn">Ответить</button>
@@ -2225,7 +2225,7 @@ const bgLayerHtml = `
           <div class="space-y-2.5">${roots.map((c) => renderCommentNode(c, 0)).join('')}</div>
           ${activeReplyTo ? `
             <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs rz-accent-soft" style="border-radius:10px;">
-              <span class="truncate">Ответ на комментарий <strong>${esc(state.profilesMap.get(activeReplyTo.author_id)?.username || 'участника')}</strong>: ${esc(activeReplyTo.content)}</span>
+              <span class="truncate">Ответ на комментарий <strong>${esc(state.profilesMap.get(activeReplyTo.author_id)?.username || 'участника')}</strong>: ${esc(activeReplyTo.content ?? activeReplyTo.body ?? "")}</span>
               <button id="cancel-reply-btn" type="button" class="rz-btn px-2 py-0.5">✕</button>
             </div>` : ''}
           <form id="comment-form" class="flex gap-2">
@@ -2291,16 +2291,41 @@ const bgLayerHtml = `
         const payload = { thread_id: t.id, author_id: state.session.user.id, content: body };
         if (parentId) payload.parent_id = parentId;
 
-        let res = await sb.from('posts').insert(payload).select('id').maybeSingle();
-        if (res.error && parentId && String(res.error.message || '').includes('parent_id')) {
-          res = await sb.from('posts').insert({ thread_id: t.id, author_id: state.session.user.id, content: body }).select('id').maybeSingle();
-          if (!res.error && res.data?.id) {
-            const map = loadLocalReplyMap();
-            map[String(res.data.id)] = String(parentId);
-            saveLocalReplyMap(map);
+        const tryInsertPost = async (obj) => sb.from('posts').insert(obj).select('id').maybeSingle();
+
+        let res = await tryInsertPost(payload);
+        let usedBodyFallback = false;
+
+        if (res.error) {
+          const msg = String(res.error.message || '');
+          // 1) Если нет колонки parent_id — пробуем без неё и сохраняем ветку в localStorage
+          if (parentId && msg.includes('parent_id')) {
+            const noParent = { thread_id: t.id, author_id: state.session.user.id, content: body };
+            res = await tryInsertPost(noParent);
+            if (!res.error && res.data?.id) {
+              const map = loadLocalReplyMap();
+              map[String(res.data.id)] = String(parentId);
+              saveLocalReplyMap(map);
+            }
+          }
+          // 2) Если в таблице posts колонка называется body, а не content
+          if (res.error && String(res.error.message || '').includes('content')) {
+            const bodyPayload = { thread_id: t.id, author_id: state.session.user.id, body };
+            if (parentId) bodyPayload.parent_id = parentId;
+            res = await tryInsertPost(bodyPayload);
+            if (res.error && parentId && String(res.error.message || '').includes('parent_id')) {
+              res = await tryInsertPost({ thread_id: t.id, author_id: state.session.user.id, body });
+              if (!res.error && res.data?.id) {
+                const map = loadLocalReplyMap();
+                map[String(res.data.id)] = String(parentId);
+                saveLocalReplyMap(map);
+              }
+            }
+            usedBodyFallback = !res.error;
           }
         }
         if (res.error) return toast(res.error.message, true);
+        if (usedBodyFallback) toast('Комментарий сохранён (используется колонка body)');
         state.replyToCommentId = null;
         await renderThreadDetail();
       });
