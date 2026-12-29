@@ -1677,15 +1677,35 @@
       document.getElementById('fusion-clear-btn')?.addEventListener('click', () => { state.fusionSelectedIds = []; renderCasinoPanel(); });
       document.getElementById('fusion-run-btn')?.addEventListener('click', async () => {
         if (selectedGifts.length < 2) return toast('Выберите от 2 до 6 подарков', true);
+        const runBtn = document.getElementById('fusion-run-btn');
+        if (runBtn) runBtn.disabled = true;
         try {
+          const ids = selectedGifts.map(ug => ug.id);
+          const rpcRes = await sb.rpc('synthesize_user_gifts', { gift_ids: ids });
+          if (!rpcRes.error) {
+            state.fusionSelectedIds = [];
+            const resData = rpcRes.data || {};
+            toast('Успешный синтез! Вы получили уникальный Fusion-подарок из ваших наборов!');
+            await loadAllData();
+            const createdUg = state.userGifts.find(x => String(x.id) === String(resData.user_gift_id));
+            const createdGift = state.nftGifts.find(g => String(g.id) === String(createdUg?.gift_id));
+            if (createdGift && createdUg) {
+              openGiftInspector(createdGift, createdUg.serial_number, createdUg.traits_json || null, state.profile?.username || '');
+            }
+            return;
+          }
+          const rpcMsg = String(rpcRes.error.message || '');
+          if (!rpcMsg.toLowerCase().includes('function') && !rpcMsg.toLowerCase().includes('does not exist')) {
+            throw rpcRes.error;
+          }
+
           const baseUg = selectedGifts[0];
           const baseGift = giftsMap.get(String(baseUg.gift_id)) || {};
           const v = pickUniqueGiftVariant(baseGift, Date.now(), baseUg.traits_json || null);
           const success = Math.random() * 100 < fusionChance;
-          // Burn selected gifts
           for (const ug of selectedGifts) {
             const { error: dErr } = await sb.from('user_gifts').delete().eq('id', ug.id).eq('owner_id', state.session.user.id);
-            if (dErr) throw dErr;
+            if (dErr) throw new Error(dErr.message + ' — выполните supabase_fix_v2.sql в Supabase SQL Editor');
           }
           state.fusionSelectedIds = [];
           if (!success) {
@@ -1693,7 +1713,6 @@
             await loadAllData();
             return;
           }
-          // Create or reuse unified 1/1 Fusion collection gift (not sold in shop)
           const fusionTitle = `Fusion: ${baseGift.title || 'Relic'}`;
           let fusionGift = state.nftGifts.find(g => g.title === fusionTitle && g.rarity === 'mythic');
           if (!fusionGift) {
@@ -1724,6 +1743,8 @@
           openGiftInspector(fusionGift, mintedUg?.serial_number || 1, mintedUg?.traits_json || null, state.profile?.username || '');
         } catch (err) {
           toast(err.message || 'Ошибка синтеза', true);
+        } finally {
+          if (runBtn) runBtn.disabled = false;
         }
       });
     }
@@ -1927,10 +1948,14 @@
                   ${myFreeGifts.length ? myFreeGifts.map((ug) => {
                     const g = giftsMap.get(String(ug.gift_id)) || {};
                     const app = appraiseGiftRarity(g, ug.serial_number, ug.traits_json || null);
+                    const v = pickUniqueGiftVariant(g, ug.serial_number, ug.traits_json || null);
                     return `
-                      <button type="button" data-send-gift-ug="${esc(ug.id)}" class="rz-btn p-2 text-left flex flex-col gap-1" style="border-radius:10px;">
-                        <div class="text-xs font-bold text-white truncate">${esc(g.title || 'NFT')} #${ug.serial_number}</div>
-                        <span class="rarity-pill ${app.overall.key}" style="font-size:9px;padding:1px 6px;">${pctFromRank(RARITY_RANK[app.overall.key], app.isFusion)}</span>
+                      <button type="button" data-send-gift-ug="${esc(ug.id)}" class="rz-btn p-2 text-left flex items-center gap-2 min-w-0" style="border-radius:10px;">
+                        ${v.charUrl ? `<img src="${esc(v.charUrl)}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--bg);" />` : ''}
+                        <div class="min-w-0 flex-1">
+                          <div class="text-xs font-bold text-white truncate">${esc(g.title || 'NFT')} #${ug.serial_number}</div>
+                          <span class="rarity-pill ${app.overall.key}" style="font-size:9px;padding:1px 6px;">${pctFromRank(RARITY_RANK[app.overall.key], app.isFusion)}</span>
+                        </div>
                       </button>`;
                   }).join('') : '<div class="col-span-full text-xs text-gray-400">Нет свободных подарков для передачи (снимите с продажи в маркете).</div>'}
                 </div>
@@ -1958,10 +1983,31 @@
         if (!ug) return toast('Подарок не найден', true);
         const g = giftsMap.get(String(ug.gift_id)) || {};
         const fee = 15;
+        btn.disabled = true;
         try {
-          await deductUserBalanceStrict(fee, `Комиссия за передачу NFT #${ug.serial_number} пользователю ${peer.username}`, 'gift_transfer_fee');
-          const { error: tErr } = await sb.from('user_gifts').update({ owner_id: peer.id, is_listed: false, listing_price: null }).eq('id', ug.id).eq('owner_id', state.session.user.id);
-          if (tErr) throw tErr;
+          const rpcRes = await sb.rpc('transfer_user_gift', { target_user_gift_id: ug.id, recipient_id: peer.id, fee_amount: fee });
+          if (rpcRes.error) {
+            const msg = String(rpcRes.error.message || '');
+            if (!msg.toLowerCase().includes('function') && !msg.toLowerCase().includes('does not exist')) {
+              throw rpcRes.error;
+            }
+            // Fallback if RPC is not created yet: deduct balance, transfer gift, refund on RLS failure
+            const prevBal = Number(state.profile?.rz_coins || 0);
+            await deductUserBalanceStrict(fee, `Комиссия за передачу NFT #${ug.serial_number} пользователю ${peer.username}`, 'gift_transfer_fee');
+            const { data: updatedRows, error: tErr } = await sb
+              .from('user_gifts')
+              .update({ owner_id: peer.id, is_listed: false, listing_price: null })
+              .eq('id', ug.id)
+              .eq('owner_id', state.session.user.id)
+              .select('id');
+            if (tErr || !updatedRows?.length) {
+              // Refund fee so coins are not lost
+              await sb.from('profiles').update({ rz_coins: prevBal }).eq('id', state.session.user.id);
+              state.profile.rz_coins = prevBal;
+              document.getElementById('header-coins-val').textContent = fmtCoins(prevBal);
+              throw new Error((tErr?.message || 'Нет прав RLS на передачу user_gifts') + ' — выполните supabase_fix_v2.sql в Supabase SQL Editor');
+            }
+          }
           await sb.from('messages').insert({
             sender_id: state.session.user.id,
             recipient_id: peer.id,
@@ -1971,6 +2017,8 @@
           await loadAllData();
         } catch (err) {
           toast(err.message || 'Ошибка передачи подарка', true);
+        } finally {
+          btn.disabled = false;
         }
       }));
       panel.querySelectorAll('[data-dm-peer]').forEach((btn) => btn.addEventListener('click', async () => { state.dmPeerId = btn.dataset.dmPeer; state.dmMobileChatOpen = true; await renderDmPanel(); }));
