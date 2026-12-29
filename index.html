@@ -191,6 +191,13 @@
     @keyframes tgSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     @keyframes tgHolo { 0%, 100% { transform: translateX(-45%) rotate(12deg); opacity: 0.35; } 50% { transform: translateX(45%) rotate(12deg); opacity: 0.9; } }
     @keyframes tgFloat { from { transform: translateY(0px); } to { transform: translateY(-6px); } }
+    @keyframes tgPulseAura { 0%, 100% { opacity: 0.45; transform: scale(0.95); } 50% { opacity: 0.9; transform: scale(1.08); } }
+    @keyframes tgSparkle { 0%, 100% { opacity: 0.25; transform: scale(0.92); } 50% { opacity: 0.95; transform: scale(1.06); } }
+    @keyframes tgPrism { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
+    .tg-gift-aura { position: absolute; inset: 8%; border-radius: 999px; pointer-events: none; z-index: 1; filter: blur(22px); animation: tgPulseAura 3.4s ease-in-out infinite; }
+    .tg-gift-sparkles { position: absolute; inset: 0; pointer-events: none; z-index: 2; background-image: radial-gradient(circle at 22% 18%, #fff 0 1.8px, transparent 3px), radial-gradient(circle at 78% 22%, #fef08a 0 2px, transparent 3.4px), radial-gradient(circle at 14% 70%, #67e8f9 0 1.7px, transparent 3px), radial-gradient(circle at 86% 68%, #f472b6 0 1.9px, transparent 3.2px), radial-gradient(circle at 52% 12%, #fff 0 1.5px, transparent 2.8px); animation: tgSparkle 2.4s ease-in-out infinite; }
+    .tg-gift-prism { position: absolute; inset: -15%; pointer-events: none; z-index: 2; background: conic-gradient(from 45deg, rgba(255,0,128,0.14), rgba(0,255,255,0.14), rgba(255,255,0,0.12), rgba(128,0,255,0.14), rgba(255,0,128,0.14)); mix-blend-mode: screen; animation: tgPrism 9s linear infinite; }
+    .tg-gift-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 1; box-shadow: inset 0 0 38px rgba(0,0,0,0.55); }
 
   </style>
 </head>
@@ -487,6 +494,16 @@
       mythic: { key: 'mythic', label: 'Мифический · Fusion', mult: 5.0 },
     };
 
+    const TG_EFFECTS = [
+      { id: 'rays', label: 'Лучи', rank: 1 },
+      { id: 'vignette', label: 'Виньетка', rank: 1 },
+      { id: 'aura', label: 'Аура', rank: 2 },
+      { id: 'particles', label: 'Частицы', rank: 2 },
+      { id: 'holo', label: 'Голограмма', rank: 3 },
+      { id: 'sparkles', label: 'Искры', rank: 3 },
+      { id: 'prism', label: 'Призма', rank: 4 },
+    ];
+
     function hashSeed(str) {
       let h = 2166136261;
       for (let i = 0; i < str.length; i++) {
@@ -496,12 +513,71 @@
       return Math.abs(h >>> 0);
     }
 
+    function evaluateSerialRarity(serialNumber = 1) {
+      const n = Math.max(1, parseInt(serialNumber, 10) || 1);
+      const s = String(n);
+      const isAllSame = s.length >= 2 && s.split('').every(ch => ch === s[0]);
+      const isPalindrome = s.length >= 3 && s === s.split('').reverse().join('');
+      const isRound = s.length >= 2 && /^\d0+$/.test(s);
+      const isSeqUp = s.length >= 3 && '0123456789'.includes(s);
+      const isSeqDown = s.length >= 3 && '9876543210'.includes(s);
+      const iconic = new Set([7, 13, 42, 69, 77, 88, 99, 100, 111, 222, 333, 404, 420, 500, 555, 666, 777, 888, 999, 1000, 1337, 2026]);
+
+      if (n === 1) return { tier: RARITY_META.mythic, reason: '№1 Первый' };
+      if (n <= 10) return { tier: RARITY_META.legendary, reason: 'Топ-10' };
+      if (isAllSame && s.length >= 3) return { tier: RARITY_META.legendary, reason: 'Повтор цифр' };
+      if (n === 777 || n === 1337) return { tier: RARITY_META.legendary, reason: 'Культовый' };
+      if (isPalindrome || isSeqUp || isSeqDown) return { tier: RARITY_META.epic, reason: isPalindrome ? 'Палиндром' : 'Лесенка' };
+      if (iconic.has(n) || isAllSame) return { tier: RARITY_META.epic, reason: isAllSame ? 'Дубль' : 'Красивый номер' };
+      if (isRound || n <= 50) return { tier: RARITY_META.rare, reason: isRound ? 'Круглый' : 'Ранний' };
+      return { tier: RARITY_META.common, reason: 'Стандартный' };
+    }
+
+    function pickUniqueGiftEffects(gift, serialNumber = 1, customTraits = null) {
+      if (Array.isArray(customTraits?.effects) && customTraits.effects.length) {
+        return customTraits.effects
+          .map(id => TG_EFFECTS.find(e => e.id === id))
+          .filter(Boolean);
+      }
+      const baseSeed = hashSeed(`${gift?.id || gift?.title || 'rz'}:fx:${serialNumber}`);
+      const isFusion = Boolean(customTraits?.is_fusion || gift?.rarity === 'mythic');
+      if (isFusion) {
+        return TG_EFFECTS.filter(e => ['rays', 'aura', 'holo', 'sparkles', 'prism'].includes(e.id));
+      }
+      // Deterministic unique subset size: 1 to 4 effects depending on seed
+      const roll = baseSeed % 100;
+      const count = roll >= 93 ? 4 : roll >= 72 ? 3 : roll >= 35 ? 2 : 1;
+      const pool = [...TG_EFFECTS];
+      const chosen = [];
+      let curSeed = baseSeed;
+      for (let i = 0; i < count && pool.length; i++) {
+        curSeed = hashSeed(`${curSeed}:${i}:${serialNumber}`);
+        const idx = curSeed % pool.length;
+        chosen.push(pool.splice(idx, 1)[0]);
+      }
+      return chosen;
+    }
+
     function appraiseGiftRarity(gift, serialNumber = 1, customTraits = null) {
+      const serialInfo = evaluateSerialRarity(serialNumber);
+      const effects = pickUniqueGiftEffects(gift, serialNumber, customTraits);
+      const fxMaxRank = effects.length ? Math.max(...effects.map(e => e.rank)) : 1;
+      const fxAvgRank = effects.length ? (effects.reduce((a, e) => a + e.rank, 0) / effects.length) : 1;
+      const fxKey = (fxMaxRank >= 4 && effects.length >= 3) ? 'mythic'
+        : (fxMaxRank >= 4 || (fxAvgRank >= 2.6 && effects.length >= 3)) ? 'legendary'
+        : (fxMaxRank >= 3 || effects.length >= 3) ? 'epic'
+        : (fxMaxRank >= 2 || effects.length >= 2) ? 'rare' : 'common';
+      const fxTier = RARITY_META[fxKey];
+
       if (customTraits?.is_fusion || gift?.rarity === 'mythic') {
         const comboScore = 96 + (hashSeed(String(gift?.id || '') + ':' + serialNumber) % 5);
         return {
           bg: RARITY_META.mythic,
           char: RARITY_META.mythic,
+          effects: RARITY_META.mythic,
+          effectList: effects,
+          serial: serialInfo.tier,
+          serialReason: serialInfo.reason,
           combo: RARITY_META.mythic,
           overall: RARITY_META.mythic,
           score: comboScore,
@@ -510,9 +586,10 @@
       }
       const { chars, bgs } = parseGiftAssets(gift);
       const v = pickUniqueGiftVariant(gift, serialNumber, customTraits);
+      const fxSig = effects.map(e => e.id).sort().join('+');
       const bgSeed = hashSeed(`${gift?.id || ''}:bg:${v.bgUrl || v.palette?.name || ''}:${serialNumber}`);
       const charSeed = hashSeed(`${gift?.id || ''}:char:${v.charUrl || ''}:${serialNumber}`);
-      const comboSeed = hashSeed(`${gift?.id || ''}:combo:${v.charUrl}:${v.bgUrl}:${v.angle}:${serialNumber}`);
+      const comboSeed = hashSeed(`${gift?.id || ''}:combo:${v.charUrl}:${v.bgUrl}:${v.angle}:${fxSig}:${serialNumber}`);
 
       const bgPoolCount = Math.max(1, bgs.length);
       const charPoolCount = Math.max(1, chars.length);
@@ -527,14 +604,36 @@
 
       const bg = pickTier(bgSeed, bgPoolCount >= 4 ? 6 : 0);
       const char = pickTier(charSeed, charPoolCount >= 4 ? 7 : 0);
-      const comboBonus = (bg.key === char.key && RARITY_RANK[bg.key] >= 2) ? 14 : 0;
+      const comboBonus = ((bg.key === char.key && RARITY_RANK[bg.key] >= 2) ? 10 : 0)
+        + (RARITY_RANK[serialInfo.tier.key] >= 3 ? 12 : 0)
+        + (RARITY_RANK[fxTier.key] >= 3 ? 10 : 0);
       const combo = pickTier(comboSeed, comboBonus);
 
-      const avgRank = (RARITY_RANK[bg.key] + RARITY_RANK[char.key] + RARITY_RANK[combo.key]) / 3;
-      const overallKey = avgRank >= 3.6 ? 'legendary' : avgRank >= 2.7 ? 'epic' : avgRank >= 1.7 ? 'rare' : 'common';
+      const avgRank = (
+        RARITY_RANK[bg.key] +
+        RARITY_RANK[char.key] +
+        RARITY_RANK[fxTier.key] +
+        RARITY_RANK[serialInfo.tier.key] +
+        RARITY_RANK[combo.key]
+      ) / 5;
+      const overallKey = avgRank >= 4.1 ? 'mythic'
+        : avgRank >= 3.3 ? 'legendary'
+        : avgRank >= 2.5 ? 'epic'
+        : avgRank >= 1.65 ? 'rare' : 'common';
       const overall = RARITY_META[overallKey];
-      const score = Math.min(99, Math.round(35 + avgRank * 16 + (comboSeed % 9)));
-      return { bg, char, combo, overall, score, isFusion: false };
+      const score = Math.min(99, Math.round(28 + avgRank * 16 + (comboSeed % 8)));
+      return {
+        bg,
+        char,
+        effects: fxTier,
+        effectList: effects,
+        serial: serialInfo.tier,
+        serialReason: serialInfo.reason,
+        combo,
+        overall,
+        score,
+        isFusion: false,
+      };
     }
 
     function pctFromRank(rank, isFusion = false) {
@@ -555,12 +654,15 @@
       const v = pickUniqueGiftVariant(gift, serialNumber, customTraits);
       const bgPct = pctFromRank(RARITY_RANK[app.bg.key], app.isFusion);
       const charPct = pctFromRank(RARITY_RANK[app.char.key], app.isFusion);
+      const fxPct = pctFromRank(RARITY_RANK[app.effects.key], app.isFusion);
+      const serialPct = pctFromRank(RARITY_RANK[app.serial.key], app.isFusion);
       const comboPct = pctFromRank(RARITY_RANK[app.combo.key], app.isFusion);
       const overallPct = pctFromRank(RARITY_RANK[app.overall.key], app.isFusion);
+      const fxNames = app.effectList.map(e => e.label).join(' + ') || 'Нет';
 
       document.getElementById('gift-inspect-title').textContent = `${gift?.title || 'NFT Подарок'} #${serialNumber}`;
       document.getElementById('gift-inspect-sub').textContent = `${v.label}${ownerName ? ` · Владелец: ${ownerName}` : ''}`;
-      document.getElementById('gift-inspect-stage').innerHTML = renderTgGiftArtwork(gift, serialNumber, customTraits, overallPct);
+      document.getElementById('gift-inspect-stage').innerHTML = renderTgGiftArtwork(gift, serialNumber, customTraits, `#${serialNumber}`, overallPct);
       document.getElementById('gift-inspect-appraisal').innerHTML = `
         <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
           <div class="text-[11px] text-gray-400">Фон</div>
@@ -569,6 +671,17 @@
         <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
           <div class="text-[11px] text-gray-400">Персонаж</div>
           <div class="mt-1"><span class="rarity-pill ${app.char.key}">${charPct}</span></div>
+        </div>
+        <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
+          <div class="text-[11px] text-gray-400">Номер · ${esc(app.serialReason)}</div>
+          <div class="mt-1"><span class="rarity-pill ${app.serial.key}">${serialPct}</span></div>
+        </div>
+        <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
+          <div class="text-[11px] text-gray-400">Эффекты</div>
+          <div class="mt-1 flex flex-wrap items-center gap-1.5">
+            <span class="rarity-pill ${app.effects.key}">${fxPct}</span>
+            <span class="text-[10px] text-gray-300">${esc(fxNames)}</span>
+          </div>
         </div>
         <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
           <div class="text-[11px] text-gray-400">Комбинация</div>
@@ -584,20 +697,23 @@
     function renderTgGiftArtwork(gift, serialNumber = 1, customTraits = null, badgeText = '', rarityChip = '') {
       const v = pickUniqueGiftVariant(gift, serialNumber, customTraits);
       const app = appraiseGiftRarity(gift, serialNumber, customTraits);
+      const fxSet = new Set(app.effectList.map(e => e.id));
       const bgStyle = v.bgUrl
         ? `background-image:url('${esc(v.bgUrl)}');`
         : `background:radial-gradient(circle at 50% 30%, ${v.palette.accent}55, var(--panel2) 72%);`;
       const gradStyle = `background:linear-gradient(${v.angle}deg, ${v.palette.accent}66, rgba(12,14,18,0.18) 55%, rgba(255,255,255,0.22));`;
       const modeClass = customTraits?.bg_mode === 'light' ? 'cutout-light' : customTraits?.bg_mode === 'dark' ? 'cutout-dark' : 'bg-keyed-dark';
-      const showHolo = app.overall.key === 'legendary' || app.overall.key === 'mythic' || app.overall.key === 'epic';
-      const showParticles = app.overall.key === 'legendary' || app.overall.key === 'mythic';
       return `
         <div class="tg-gift-stage">
           <div class="tg-gift-bg" style="${bgStyle}"></div>
           <div class="tg-gift-grad" style="${gradStyle}"></div>
-          <div class="tg-gift-rays"></div>
-          ${showHolo ? '<div class="tg-gift-holo"></div>' : ''}
-          ${showParticles ? '<div class="tg-gift-particles"></div>' : ''}
+          ${fxSet.has('vignette') ? '<div class="tg-gift-vignette"></div>' : ''}
+          ${fxSet.has('aura') ? `<div class="tg-gift-aura" style="background:radial-gradient(circle, ${v.palette.accent}aa, transparent 70%);"></div>` : ''}
+          ${fxSet.has('rays') ? '<div class="tg-gift-rays"></div>' : ''}
+          ${fxSet.has('prism') ? '<div class="tg-gift-prism"></div>' : ''}
+          ${fxSet.has('holo') ? '<div class="tg-gift-holo"></div>' : ''}
+          ${fxSet.has('particles') ? '<div class="tg-gift-particles"></div>' : ''}
+          ${fxSet.has('sparkles') ? '<div class="tg-gift-sparkles"></div>' : ''}
           ${badgeText ? `<span class="tg-gift-badge">${esc(badgeText)}</span>` : ''}
           ${rarityChip ? `<span class="tg-gift-rarity-chip rarity-pill ${app.overall.key}">${esc(rarityChip)}</span>` : ''}
           ${v.charUrl ? `<img class="tg-gift-char ${modeClass}" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />` : ''}
