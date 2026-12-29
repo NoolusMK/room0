@@ -537,28 +537,46 @@
       return { bg, char, combo, overall, score, isFusion: false };
     }
 
+    function pctFromRank(rank, isFusion = false) {
+      if (isFusion) return '0.1%';
+      const map = { 5: '0.3%', 4: '1.8%', 3: '7.5%', 2: '24%', 1: '66.4%' };
+      return map[rank] || '15%';
+    }
+
+    function closeGiftInspector() {
+      const m = document.getElementById('gift-inspect-modal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
     function openGiftInspector(gift, serialNumber = 1, customTraits = null, ownerName = '') {
       const app = appraiseGiftRarity(gift, serialNumber, customTraits);
       const v = pickUniqueGiftVariant(gift, serialNumber, customTraits);
+      const bgPct = pctFromRank(RARITY_RANK[app.bg.key], app.isFusion);
+      const charPct = pctFromRank(RARITY_RANK[app.char.key], app.isFusion);
+      const comboPct = pctFromRank(RARITY_RANK[app.combo.key], app.isFusion);
+      const overallPct = pctFromRank(RARITY_RANK[app.overall.key], app.isFusion);
+
       document.getElementById('gift-inspect-title').textContent = `${gift?.title || 'NFT Подарок'} #${serialNumber}`;
       document.getElementById('gift-inspect-sub').textContent = `${v.label}${ownerName ? ` · Владелец: ${ownerName}` : ''}`;
-      document.getElementById('gift-inspect-stage').innerHTML = renderTgGiftArtwork(gift, serialNumber, customTraits, app.overall.label.toUpperCase());
+      document.getElementById('gift-inspect-stage').innerHTML = renderTgGiftArtwork(gift, serialNumber, customTraits, overallPct);
       document.getElementById('gift-inspect-appraisal').innerHTML = `
         <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
           <div class="text-[11px] text-gray-400">Фон</div>
-          <div class="mt-1"><span class="rarity-pill ${app.bg.key}">${app.bg.label}</span></div>
+          <div class="mt-1"><span class="rarity-pill ${app.bg.key}">${bgPct}</span></div>
         </div>
         <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
           <div class="text-[11px] text-gray-400">Персонаж</div>
-          <div class="mt-1"><span class="rarity-pill ${app.char.key}">${app.char.label}</span></div>
+          <div class="mt-1"><span class="rarity-pill ${app.char.key}">${charPct}</span></div>
         </div>
         <div class="p-3 rounded-xl" style="background:var(--bg);border:1px solid var(--line-soft);">
           <div class="text-[11px] text-gray-400">Комбинация</div>
-          <div class="mt-1"><span class="rarity-pill ${app.combo.key}">${app.combo.label}</span></div>
+          <div class="mt-1"><span class="rarity-pill ${app.combo.key}">${comboPct}</span></div>
         </div>`;
       document.getElementById('gift-inspect-footer').innerHTML = `
-        <span>Индекс редкости: <strong class="text-white">${app.score}/100</strong></span>
-        <span>${app.isFusion ? 'Единый тираж · Fusion-эксклюзив' : `Множитель ценности: x${app.overall.mult}`}</span>`;
+        <span>Редкость: <strong class="text-white">${overallPct}</strong> (${app.score}/100)</span>
+        <span>${app.isFusion ? 'Единый тираж · Fusion' : `Множитель: x${app.overall.mult}`}</span>`;
       const m = document.getElementById('gift-inspect-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
@@ -1445,7 +1463,7 @@
               const app = appraiseGiftRarity(g, ug.serial_number, ug.traits_json || null);
               return `
                 <button type="button" data-toggle-fusion="${esc(ug.id)}" class="gift-card tier-${app.overall.key} ${picked ? 'selected-fusion' : ''} text-left" style="padding:0;">
-                  ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}`, app.overall.label)}
+                  ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}`, pctFromRank(RARITY_RANK[app.overall.key], app.isFusion))}
                   <div class="p-2 w-full">
                     <div class="text-[11px] font-bold text-white truncate">${esc(g.title || 'NFT')}</div>
                     <div class="text-[10px] text-gray-400">${picked ? '✓ В синтезе' : 'Выбрать'}</div>
@@ -1595,12 +1613,12 @@
               const app = appraiseGiftRarity(g, ug.serial_number, ug.traits_json || null);
               return `
                 <button type="button" data-inspect-ug="${esc(ug.id)}" class="gift-card tier-${app.overall.key} text-left" style="padding:0;">
-                  ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}`, app.overall.label)}
+                  ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}`, pctFromRank(RARITY_RANK[app.overall.key], app.isFusion))}
                   <div class="p-2.5 space-y-1.5 w-full">
                     <div class="text-xs font-bold text-white truncate">${esc(g.title || 'NFT')}</div>
                     <div class="flex flex-wrap gap-1">
-                      <span class="rarity-pill ${app.bg.key}" style="font-size:9px;padding:1px 6px;">Ф:${app.bg.label}</span>
-                      <span class="rarity-pill ${app.char.key}" style="font-size:9px;padding:1px 6px;">П:${app.char.label}</span>
+                      <span class="rarity-pill ${app.bg.key}" style="font-size:9px;padding:1px 6px;">Ф:${pctFromRank(RARITY_RANK[app.bg.key], app.isFusion)}</span>
+                      <span class="rarity-pill ${app.char.key}" style="font-size:9px;padding:1px 6px;">П:${pctFromRank(RARITY_RANK[app.char.key], app.isFusion)}</span>
                     </div>
                   </div>
                 </button>`;
@@ -2173,14 +2191,16 @@
     });
 
 
-    document.getElementById('close-gift-inspect')?.addEventListener('click', () => {
-      const m = document.getElementById('gift-inspect-modal');
-      m.classList.add('hidden'); m.classList.remove('flex');
+    document.addEventListener('click', (e) => {
+      if (e.target && (e.target.id === 'close-gift-inspect' || e.target.closest('#close-gift-inspect'))) {
+        closeGiftInspector();
+      }
     });
     document.getElementById('gift-inspect-modal')?.addEventListener('click', (e) => {
-      if (e.target.id === 'gift-inspect-modal') {
-        e.currentTarget.classList.add('hidden'); e.currentTarget.classList.remove('flex');
-      }
+      if (e.target.id === 'gift-inspect-modal') closeGiftInspector();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeGiftInspector();
     });
 
     async function boot() {
