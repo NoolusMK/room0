@@ -792,6 +792,17 @@
             <span class="rz-gold-pill">👑 Спонсор</span>
           </div>`).join('') : `<div class="rz-card p-6 text-center text-sm text-gray-400">Список спонсоров пока пуст. Администраторы добавляют их в админ-панели.</div>`;
       
+
+      panel.innerHTML = `
+        <div class="admin-tabs">
+          <button type="button" data-ltab="posts" class="admin-tab ${state.leadersTab === 'posts' ? 'active' : ''}">📝 Топ по постам</button>
+          <button type="button" data-ltab="coins" class="admin-tab ${state.leadersTab === 'coins' ? 'active' : ''}">🪙 Топ по RZ коинам</button>
+          <button type="button" data-ltab="sponsors" class="admin-tab ${state.leadersTab === 'sponsors' ? 'active' : ''}">👑 Спонсоры</button>
+        </div>
+        <div class="space-y-2">${listHtml}</div>`;
+
+      bindProfileLinks(panel);
+      panel.querySelectorAll('[data-ltab]').forEach((b) => b.addEventListener('click', () => { state.leadersTab = b.dataset.ltab; renderLeadersPanel(); }));
     }
 
     /* ===================== NFT ПОДАРКИ И МАРКЕТ ===================== */
