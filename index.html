@@ -791,76 +791,7 @@
             </div>
             <span class="rz-gold-pill">👑 Спонсор</span>
           </div>`).join('') : `<div class="rz-card p-6 text-center text-sm text-gray-400">Список спонсоров пока пуст. Администраторы добавляют их в админ-панели.</div>`;
-      } else if (state.adminTab === 'bans') {
-        const filteredUsers = users.filter((u) => !q || (u.username || '').toLowerCase().includes(q));
-        const otherUsers = users.filter((u) => u.id !== state.session.user.id);
-        const banKinds = [
-          ['global', 'Глобальный бан (вход на сайт)'],
-          ['posting', 'Бан на публикацию постов'],
-          ['dm_first', 'Бан на написание сообщений первым в ЛС'],
-          ['wallet', 'Бан кошелька'],
-          ['transactions', 'Бан на транзакции'],
-          ['casino', 'Бан в казино'],
-          ['market', 'Бан на NFT-маркет'],
-        ];
-        const activeRows = filteredUsers.map((u) => {
-          const tags = [];
-          if (u.is_banned && (!u.banned_until || isBanActive(u.banned_until))) tags.push({ kind: 'global', label: `Глобальный (${formatBanUntil(u.banned_until)})` });
-          if (isBanActive(u.ban_posting_until)) tags.push({ kind: 'posting', label: `Посты (${formatBanUntil(u.ban_posting_until)})` });
-          if (isBanActive(u.ban_dm_first_until)) tags.push({ kind: 'dm_first', label: `1-е ЛС (${formatBanUntil(u.ban_dm_first_until)})` });
-          if (isBanActive(u.ban_wallet_until)) tags.push({ kind: 'wallet', label: `Кошелёк (${formatBanUntil(u.ban_wallet_until)})` });
-          if (isBanActive(u.ban_transactions_until)) tags.push({ kind: 'transactions', label: `Транзакции (${formatBanUntil(u.ban_transactions_until)})` });
-          if (isBanActive(u.ban_casino_until)) tags.push({ kind: 'casino', label: `Казино (${formatBanUntil(u.ban_casino_until)})` });
-          if (isBanActive(u.ban_market_until)) tags.push({ kind: 'market', label: `Маркет (${formatBanUntil(u.ban_market_until)})` });
-          if (!tags.length) return '';
-          return `<div class="p-3 space-y-2 text-xs" style="background:var(--bg);border-radius:10px;">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span><strong>${esc(u.username)}</strong>${u.ban_reason ? ` • <span class="text-gray-400">${esc(u.ban_reason)}</span>` : ''}</span>
-              <button type="button" data-lift-ban="${esc(u.id)}" data-lift-kind="all" class="rz-btn px-2.5 py-1 text-xs">Снять все</button>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              ${tags.map((t) => `<button type="button" data-lift-ban="${esc(u.id)}" data-lift-kind="${esc(t.kind)}" class="rz-pill-btn">✕ ${esc(t.label)}</button>`).join('')}
-            </div>
-          </div>`;
-        }).filter(Boolean).join('');
-
-        tabBody = `
-          <form id="ban-form" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <select id="ban-user" class="input-soft">
-              ${otherUsers.map((u) => `<option value="${esc(u.id)}">${esc(u.username)}</option>`).join('')}
-            </select>
-            <select id="ban-kind" class="input-soft">
-              ${banKinds.map(([k, lbl]) => `<option value="${esc(k)}">${esc(lbl)}</option>`).join('')}
-            </select>
-            <select id="ban-type" class="input-soft">
-              <option value="perm">Навсегда</option>
-              <option value="1">Временно: 1 час</option>
-              <option value="24">Временно: 24 часа (1 день)</option>
-              <option value="72">Временно: 3 дня</option>
-              <option value="168">Временно: 7 дней (неделя)</option>
-              <option value="720">Временно: 30 дней (месяц)</option>
-              <option value="custom">Своё количество часов...</option>
-            </select>
-            <input id="ban-custom-hours" type="number" min="1" placeholder="Кол-во часов (если выбрано своё)" class="input-soft hidden" />
-            <input id="ban-reason" type="text" placeholder="Причина бана (уйдёт участнику в ЛС)" class="input-soft sm:col-span-2" />
-            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold sm:col-span-2">Выдать бан и отправить в ЛС</button>
-          </form>
-          <div class="space-y-2 mt-4">
-            <h4 class="text-xs font-bold text-white">Активные баны и ограничения</h4>
-            ${activeRows || '<div class="text-xs text-gray-500">Активных банов нет.</div>'}
-          </div>`;
-      }
-
-      panel.innerHTML = `
-        <div class="admin-tabs">
-          <button type="button" data-ltab="posts" class="admin-tab ${state.leadersTab === 'posts' ? 'active' : ''}">📝 Топ по постам</button>
-          <button type="button" data-ltab="coins" class="admin-tab ${state.leadersTab === 'coins' ? 'active' : ''}">🪙 Топ по RZ коинам</button>
-          <button type="button" data-ltab="sponsors" class="admin-tab ${state.leadersTab === 'sponsors' ? 'active' : ''}">👑 Спонсоры</button>
-        </div>
-        <div class="space-y-2">${listHtml}</div>`;
-
-      bindProfileLinks(panel);
-      panel.querySelectorAll('[data-ltab]').forEach((b) => b.addEventListener('click', () => { state.leadersTab = b.dataset.ltab; renderLeadersPanel(); }));
+      
     }
 
     /* ===================== NFT ПОДАРКИ И МАРКЕТ ===================== */
