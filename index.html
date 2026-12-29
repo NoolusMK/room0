@@ -158,7 +158,9 @@
     .tg-gift-bg { position: absolute; inset: 0; background-size: cover; background-position: center; transform: scale(1.04); filter: saturate(1.18); }
     .tg-gift-grad { position: absolute; inset: 0; mix-blend-mode: soft-light; opacity: 0.85; pointer-events: none; }
     .tg-gift-rays { position: absolute; inset: -25%; background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.16) 24deg, transparent 58deg, rgba(255,255,255,0.12) 120deg, transparent 175deg, rgba(255,255,255,0.18) 250deg, transparent 360deg); animation: tgSpin 16s linear infinite; pointer-events: none; opacity: 0.65; }
-    .tg-gift-char { position: relative; z-index: 2; width: 82%; height: 82%; object-fit: contain; border-radius: 16px; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.5)); transition: transform 0.25s ease; }
+    .tg-gift-char { position: relative; z-index: 2; width: 84%; height: 84%; object-fit: contain; border-radius: 0; background: transparent; filter: drop-shadow(0 10px 22px rgba(0,0,0,0.45)); transition: transform 0.25s ease; }
+    .tg-gift-char.bg-keyed-dark { mix-blend-mode: lighten; }
+    .tg-gift-char.bg-keyed-light { mix-blend-mode: multiply; }
     .tg-gift-char.cutout-light { mix-blend-mode: multiply; }
     .tg-gift-char.cutout-dark { mix-blend-mode: screen; }
     .gift-card:hover .tg-gift-char { transform: scale(1.06) translateY(-2px); }
@@ -458,13 +460,14 @@
         ? `background-image:url('${esc(v.bgUrl)}');`
         : `background:radial-gradient(circle at 50% 30%, ${v.palette.accent}55, var(--panel2) 72%);`;
       const gradStyle = `background:linear-gradient(${v.angle}deg, ${v.palette.accent}55, rgba(12,14,18,0.18) 55%, rgba(255,255,255,0.16));`;
+      const modeClass = customTraits?.bg_mode === 'light' ? 'cutout-light' : customTraits?.bg_mode === 'dark' ? 'cutout-dark' : 'bg-keyed-dark';
       return `
         <div class="tg-gift-stage">
           <div class="tg-gift-bg" style="${bgStyle}"></div>
           <div class="tg-gift-grad" style="${gradStyle}"></div>
           <div class="tg-gift-rays"></div>
           ${badgeText ? `<span class="tg-gift-badge">${esc(badgeText)}</span>` : ''}
-          ${v.charUrl ? `<img class="tg-gift-char ${customTraits?.bg_mode === 'light' ? 'cutout-light' : customTraits?.bg_mode === 'dark' ? 'cutout-dark' : ''}" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />` : ''}
+          ${v.charUrl ? `<img class="tg-gift-char ${modeClass}" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />` : ''}
         </div>`;
     }
 
@@ -614,6 +617,59 @@
         applyTheme(btn.dataset.theme);
         if (state.session) await sb.from('profiles').update({ theme_key: btn.dataset.theme }).eq('id', state.session.user.id);
       }));
+    }
+
+
+    async function removeSolidCornerBgFile(file, tol = 28) {
+      try {
+        if (!file || !file.type || !file.type.startsWith('image/')) return file;
+        const bitmap = await createImageBitmap(file);
+        const w = bitmap.width, h = bitmap.height;
+        if (!w || !h) return file;
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        const img = ctx.getImageData(0, 0, w, h);
+        const d = img.data;
+        const corners = [
+          0,
+          (w - 1) * 4,
+          (h - 1) * w * 4,
+          ((h - 1) * w + (w - 1)) * 4
+        ];
+        const bgColors = corners.map(idx => [d[idx], d[idx+1], d[idx+2], d[idx+3]]);
+        const isSolidCorner = bgColors.filter(c => c[3] > 240).length >= 3;
+        if (!isSolidCorner) return file;
+        const ref = bgColors.find(c => c[3] > 240) || [0,0,0,255];
+        const dist = (r, g, b) => Math.hypot(r - ref[0], g - ref[1], b - ref[2]);
+        const visited = new Uint8Array(w * h);
+        const stack = [];
+        const pushIfBg = (x, y) => {
+          if (x < 0 || y < 0 || x >= w || y >= h) return;
+          const p = y * w + x;
+          if (visited[p]) return;
+          const i = p * 4;
+          if (dist(d[i], d[i+1], d[i+2]) <= tol) {
+            visited[p] = 1;
+            stack.push(p);
+          }
+        };
+        for (let x = 0; x < w; x++) { pushIfBg(x, 0); pushIfBg(x, h - 1); }
+        for (let y = 0; y < h; y++) { pushIfBg(0, y); pushIfBg(w - 1, y); }
+        while (stack.length) {
+          const p = stack.pop();
+          const x = p % w, y = (p / w) | 0;
+          d[p * 4 + 3] = 0;
+          pushIfBg(x + 1, y); pushIfBg(x - 1, y); pushIfBg(x, y + 1); pushIfBg(x, y - 1);
+        }
+        ctx.putImageData(img, 0, 0);
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        if (!blob) return file;
+        return new File([blob], (file.name || 'char').replace(/\.[^.]+$/, '') + '_cutout.png', { type: 'image/png' });
+      } catch (_) {
+        return file;
+      }
     }
 
     async function uploadMediaFile(file, folder) {
@@ -1555,7 +1611,10 @@
           const charUrls = document.getElementById('nft-chars-urls').value.split('\n').map((s) => s.trim()).filter(Boolean);
           const bgUrls = document.getElementById('nft-bgs-urls').value.split('\n').map((s) => s.trim()).filter(Boolean);
 
-          for (const f of charFiles) charUrls.push(await uploadMediaFile(f, 'gifts/chars'));
+          for (const f of charFiles) {
+            const keyedFile = await removeSolidCornerBgFile(f);
+            charUrls.push(await uploadMediaFile(keyedFile, 'gifts/chars'));
+          }
           for (const f of bgFiles) bgUrls.push(await uploadMediaFile(f, 'gifts/bgs'));
 
           const primaryChar = charUrls[0] || bgUrls[0] || '';
