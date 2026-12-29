@@ -152,6 +152,19 @@
     @media (min-width: 640px) { .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     @media (min-width: 768px) { .md\:w-72 { width: 288px; } }
     @media (min-width: 1024px) { .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); } .lg\:col-span-4 { grid-column: span 4 / span 4; } .lg\:col-span-8 { grid-column: span 8 / span 8; } }
+  
+    /* Telegram-like unique NFT gift rendering */
+    .tg-gift-stage { position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--panel2); }
+    .tg-gift-bg { position: absolute; inset: 0; background-size: cover; background-position: center; transform: scale(1.04); filter: saturate(1.18); }
+    .tg-gift-grad { position: absolute; inset: 0; mix-blend-mode: soft-light; opacity: 0.85; pointer-events: none; }
+    .tg-gift-rays { position: absolute; inset: -25%; background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.16) 24deg, transparent 58deg, rgba(255,255,255,0.12) 120deg, transparent 175deg, rgba(255,255,255,0.18) 250deg, transparent 360deg); animation: tgSpin 16s linear infinite; pointer-events: none; opacity: 0.65; }
+    .tg-gift-char { position: relative; z-index: 2; width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.45)); transition: transform 0.25s ease; }
+    .gift-card:hover .tg-gift-char { transform: scale(1.06) translateY(-2px); }
+    .tg-gift-badge { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; background: rgba(12,14,18,0.78); border: 1px solid rgba(255,255,255,0.22); color: #fde68a; backdrop-filter: blur(6px); }
+    .tg-gift-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .tg-gift-tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--line-soft); color: #cbd5e1; }
+    @keyframes tgSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
   </style>
 </head>
 <body>
@@ -389,6 +402,92 @@
       dmPeerId: null, dmMobileChatOpen: false, dmSearch: '', searchQuery: '', authMode: 'login',
       casinoLastResult: null,
     };
+
+
+    const TG_PALETTES = [
+      { name: 'Crimson Aura', grad: 'linear-gradient(135deg, rgba(225,29,72,0.72), rgba(251,191,36,0.45), rgba(136,19,55,0.75))', accent: '#fb7185' },
+      { name: 'Cyber Neon', grad: 'linear-gradient(135deg, rgba(6,182,212,0.72), rgba(139,92,246,0.58), rgba(236,72,153,0.55))', accent: '#67e8f9' },
+      { name: 'Emerald Prism', grad: 'linear-gradient(135deg, rgba(16,185,129,0.72), rgba(56,189,248,0.48), rgba(20,83,45,0.78))', accent: '#6ee7b7' },
+      { name: 'Solar Gold', grad: 'linear-gradient(135deg, rgba(245,158,11,0.78), rgba(254,240,138,0.52), rgba(180,83,9,0.78))', accent: '#fde68a' },
+      { name: 'Violet Eclipse', grad: 'linear-gradient(135deg, rgba(139,92,246,0.76), rgba(244,63,94,0.45), rgba(49,46,129,0.82))', accent: '#c4b5fd' },
+      { name: 'Frost Nova', grad: 'linear-gradient(135deg, rgba(56,189,248,0.74), rgba(167,243,208,0.45), rgba(15,23,42,0.82))', accent: '#bae6fd' },
+    ];
+
+    function parseGiftAssets(gift) {
+      let chars = [];
+      let bgs = [];
+      let palettes = [];
+      if (gift?.traits_json && typeof gift.traits_json === 'object') {
+        if (Array.isArray(gift.traits_json.characters)) chars = gift.traits_json.characters.filter(Boolean);
+        if (Array.isArray(gift.traits_json.backgrounds)) bgs = gift.traits_json.backgrounds.filter(Boolean);
+        if (Array.isArray(gift.traits_json.palettes)) palettes = gift.traits_json.palettes.filter(Boolean);
+      }
+      if (!chars.length && gift?.image_url) chars = [gift.image_url];
+      return { chars, bgs, palettes };
+    }
+
+    function pickUniqueGiftVariant(gift, serialNumber = 1, customTraits = null) {
+      const { chars, bgs, palettes } = parseGiftAssets(gift);
+      const seedBase = String(gift?.id || gift?.title || 'rz') + ':' + String(serialNumber || 1);
+      let hash = 0;
+      for (let i = 0; i < seedBase.length; i++) hash = ((hash << 5) - hash + seedBase.charCodeAt(i)) | 0;
+      const absH = Math.abs(hash);
+
+      const charUrl = safeUrl(customTraits?.character_url || chars[absH % Math.max(1, chars.length)] || gift?.image_url || '');
+      const bgUrl = safeUrl(customTraits?.background_url || (bgs.length ? bgs[(absH >> 3) % bgs.length] : ''));
+      const palIdx = typeof customTraits?.palette_idx === 'number' ? customTraits.palette_idx : ((absH >> 6) % TG_PALETTES.length);
+      const palette = TG_PALETTES[palIdx] || TG_PALETTES[0];
+      const angle = typeof customTraits?.angle === 'number' ? customTraits.angle : (110 + (absH % 140));
+      const charIdx = chars.length ? ((chars.indexOf(charUrl) >= 0 ? chars.indexOf(charUrl) : (absH % chars.length)) + 1) : 1;
+      const bgIdx = bgs.length ? ((bgs.indexOf(bgUrl) >= 0 ? bgs.indexOf(bgUrl) : ((absH >> 3) % bgs.length)) + 1) : 0;
+
+      return {
+        charUrl,
+        bgUrl,
+        palette,
+        angle,
+        label: `Персонаж #${charIdx} · ${palette.name}${bgIdx ? ` · Фон #${bgIdx}` : ''}`,
+      };
+    }
+
+    function renderTgGiftArtwork(gift, serialNumber = 1, customTraits = null, badgeText = '') {
+      const v = pickUniqueGiftVariant(gift, serialNumber, customTraits);
+      const bgStyle = v.bgUrl
+        ? `background-image:url('${esc(v.bgUrl)}');`
+        : `background:radial-gradient(circle at 50% 30%, ${v.palette.accent}55, var(--panel2) 72%);`;
+      const gradStyle = `background:linear-gradient(${v.angle}deg, ${v.palette.accent}55, rgba(12,14,18,0.18) 55%, rgba(255,255,255,0.16));`;
+      return `
+        <div class="tg-gift-stage">
+          <div class="tg-gift-bg" style="${bgStyle}"></div>
+          <div class="tg-gift-grad" style="${gradStyle}"></div>
+          <div class="tg-gift-rays"></div>
+          ${badgeText ? `<span class="tg-gift-badge">${esc(badgeText)}</span>` : ''}
+          ${v.charUrl ? `<img class="tg-gift-char" src="${esc(v.charUrl)}" alt="${esc(gift?.title || 'NFT')}" />` : ''}
+        </div>`;
+    }
+
+    async function deductUserBalanceStrict(amount, note, kind = 'spend') {
+      const amt = Number(amount || 0);
+      if (!Number.isFinite(amt) || amt <= 0) throw new Error('Некорректная сумма');
+      const { data: fresh, error: pErr } = await sb.from('profiles').select('rz_coins').eq('id', state.session.user.id).single();
+      if (pErr) throw pErr;
+      const cur = Number(fresh?.rz_coins || 0);
+      if (cur < amt) throw new Error(`Недостаточно RZ коинов (баланс: ${fmtCoins(cur)} RZ, нужно: ${fmtCoins(amt)} RZ)`);
+      const nextBal = Number((cur - amt).toFixed(2));
+      const { error: uErr } = await sb.from('profiles').update({ rz_coins: nextBal }).eq('id', state.session.user.id);
+      if (uErr) throw uErr;
+      state.profile.rz_coins = nextBal;
+      document.getElementById('header-coins-val').textContent = fmtCoins(nextBal);
+      await sb.from('coin_transactions').insert({
+        from_user_id: state.session.user.id,
+        to_user_id: null,
+        amount: amt,
+        fee: 0,
+        kind,
+        note,
+      }).catch(() => {});
+      return nextBal;
+    }
 
     function isBanActive(untilTs) {
       if (!untilTs) return false;
@@ -819,14 +918,13 @@
           const soldOut = g.total_supply !== null && g.minted_count >= g.total_supply;
           return `
             <div class="gift-card">
-              <div class="gift-img-wrap">
-                <span class="rarity-badge" style="color:#fde68a;border-color:rgba(251,191,36,0.5);">шт: ${g.total_supply ? `${g.minted_count}/${g.total_supply}` : `${g.minted_count}/∞`}</span>
-                <img src="${esc(safeUrl(g.image_url))}" alt="${esc(g.title)}" />
-              </div>
+              ${renderTgGiftArtwork(g, (g.minted_count || 0) + 1, null, `шт: ${g.total_supply ? `${g.minted_count}/${g.total_supply}` : `${g.minted_count}/∞`}`)}
               <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
                 <div>
                   <div class="text-sm font-bold text-white truncate">${esc(g.title)}</div>
-                  <div class="text-xs text-gray-400 mt-1">${g.total_supply ? `Выпущено: ${g.minted_count}/${g.total_supply}` : `Выпущено: ${g.minted_count}`}</div>
+                  <div class="tg-gift-meta">
+                    <span class="tg-gift-tag">${esc(pickUniqueGiftVariant(g, (g.minted_count || 0) + 1).label)}</span>
+                  </div>
                 </div>
                 <button type="button" data-buy-gift="${esc(g.id)}" ${soldOut ? 'disabled' : ''} class="rz-accent-bg w-full py-2 text-xs font-semibold">${soldOut ? 'Распродано' : `Купить за ${fmtCoins(g.price)} RZ`}</button>
               </div>
@@ -840,14 +938,12 @@
           const isMine = ug.owner_id === state.session.user.id;
           return `
             <div class="gift-card">
-              <div class="gift-img-wrap">
-                <span class="rarity-badge" style="color:#fde68a;border-color:rgba(251,191,36,0.5);">#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply} шт.` : ''}</span>
-                <img src="${esc(safeUrl(g.image_url))}" alt="${esc(g.title || 'NFT')}" />
-              </div>
+              ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply}` : ''}`)}
               <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
                 <div>
                   <div class="text-sm font-bold text-white truncate">${esc(g.title || 'Подарок')}</div>
-                  <div class="text-xs text-gray-400 truncate">Продавец: ${renderAuthorBadge(owner)}</div>
+                  <div class="tg-gift-meta"><span class="tg-gift-tag">${esc(pickUniqueGiftVariant(g, ug.serial_number, ug.traits_json || null).label)}</span></div>
+                  <div class="text-xs text-gray-400 truncate mt-1">Продавец: ${renderAuthorBadge(owner)}</div>
                 </div>
                 ${isMine
                   ? `<button type="button" data-unlist-ug="${esc(ug.id)}" class="rz-btn w-full py-2 text-xs">Снять (${fmtCoins(ug.listing_price)} RZ)</button>`
@@ -861,12 +957,10 @@
           const g = giftsMap.get(String(ug.gift_id)) || {};
           return `
             <div class="gift-card">
-              <div class="gift-img-wrap">
-                <span class="rarity-badge" style="color:#fde68a;border-color:rgba(251,191,36,0.5);">#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply} шт.` : ''}</span>
-                <img src="${esc(safeUrl(g.image_url))}" alt="${esc(g.title || 'NFT')}" />
-              </div>
+              ${renderTgGiftArtwork(g, ug.serial_number, ug.traits_json || null, `#${ug.serial_number}${g.total_supply ? ` / ${g.total_supply}` : ''}`)}
               <div class="p-3 space-y-2">
                 <div class="text-sm font-bold text-white truncate">${esc(g.title || 'Подарок')}</div>
+                <div class="tg-gift-meta"><span class="tg-gift-tag">${esc(pickUniqueGiftVariant(g, ug.serial_number, ug.traits_json || null).label)}</span></div>
                 ${ug.is_listed
                   ? `<button type="button" data-unlist-ug="${esc(ug.id)}" class="rz-btn w-full py-2 text-xs">Снять с продажи (${fmtCoins(ug.listing_price)} RZ)</button>`
                   : `<div class="flex gap-1.5"><input type="number" min="1" step="1" placeholder="Цена RZ" data-price-ug="${esc(ug.id)}" class="input-soft" style="padding:6px 8px;font-size:12px;" /><button type="button" data-list-ug="${esc(ug.id)}" class="rz-accent-bg px-2.5 text-xs font-semibold">Продать</button></div>`}
@@ -887,9 +981,33 @@
       panel.querySelectorAll('[data-mtab]').forEach((b) => b.addEventListener('click', () => { state.marketTab = b.dataset.mtab; renderMarketPanel(); }));
       panel.querySelectorAll('[data-buy-gift]').forEach((b) => b.addEventListener('click', async () => {
         if (isBanActive(state.profile?.ban_market_until)) return toast(`Бан на NFT-маркет (${formatBanUntil(state.profile.ban_market_until)})`, true);
-        const { error } = await sb.rpc('buy_nft_gift', { target_gift_id: b.dataset.buyGift });
+        const giftId = b.dataset.buyGift;
+        const gift = state.nftGifts.find((x) => String(x.id) === String(giftId));
+        if (!gift) return toast('Подарок не найден', true);
+        const price = Number(gift.price || 0);
+        const { data: freshProfile } = await sb.from('profiles').select('rz_coins').eq('id', state.session.user.id).single();
+        const balBefore = Number(freshProfile?.rz_coins ?? state.profile?.rz_coins ?? 0);
+        if (balBefore < price) return toast(`Недостаточно RZ коинов (нужно ${fmtCoins(price)} RZ)`, true);
+
+        const { data: rpcRes, error } = await sb.rpc('buy_nft_gift', { target_gift_id: giftId });
         if (error) return toast(error.message, true);
-        toast('NFT подарок куплен!'); await loadAllData();
+
+        // Проверка списания: если RPC не списал баланс, списываем принудительно
+        const { data: afterProfile } = await sb.from('profiles').select('rz_coins').eq('id', state.session.user.id).single();
+        const balAfter = Number(afterProfile?.rz_coins ?? balBefore);
+        if (balAfter >= balBefore && price > 0) {
+          const nextBal = Number(Math.max(0, balBefore - price).toFixed(2));
+          await sb.from('profiles').update({ rz_coins: nextBal }).eq('id', state.session.user.id);
+          await sb.from('coin_transactions').insert({
+            from_user_id: state.session.user.id,
+            to_user_id: null,
+            amount: price,
+            fee: 0,
+            kind: 'gift_buy',
+            note: `Покупка NFT: ${gift.title} #${rpcRes?.serial || ''}`,
+          }).catch(() => {});
+        }
+        toast('Уникальный NFT подарок куплен!'); await loadAllData();
       }));
       panel.querySelectorAll('[data-buy-market]').forEach((b) => b.addEventListener('click', async () => {
         const { error } = await sb.rpc('buy_market_gift', { target_user_gift_id: b.dataset.buyMarket });
@@ -997,9 +1115,20 @@
       panel.querySelectorAll('[data-play]').forEach((btn) => btn.addEventListener('click', async () => {
         if (isBanActive(state.profile?.ban_casino_until)) return toast(`Бан в казино (${formatBanUntil(state.profile.ban_casino_until)})`, true);
         const bet_amount = Number(document.getElementById('casino-bet').value);
+        if (!bet_amount || bet_amount < 1) return toast('Ставка должна быть от 1 RZ', true);
         const game_type = btn.dataset.play;
+        const { data: pBefore } = await sb.from('profiles').select('rz_coins').eq('id', state.session.user.id).single();
+        const balBefore = Number(pBefore?.rz_coins ?? state.profile?.rz_coins ?? 0);
+        if (balBefore < bet_amount) return toast(`Недостаточно RZ коинов для ставки (${fmtCoins(balBefore)} RZ)`, true);
         const { data, error } = await sb.rpc('play_casino', { bet_amount, game_type });
         if (error) return toast(error.message, true);
+        const { data: pAfter } = await sb.from('profiles').select('rz_coins').eq('id', state.session.user.id).single();
+        const balAfter = Number(pAfter?.rz_coins ?? balBefore);
+        const expectedDelta = data?.won ? Number(data?.net || 0) : -bet_amount;
+        if (Math.abs((balAfter - balBefore) - expectedDelta) > 0.01 && Math.abs(balAfter - balBefore) < 0.01) {
+          const nextBal = Number(Math.max(0, balBefore + expectedDelta).toFixed(2));
+          await sb.from('profiles').update({ rz_coins: nextBal }).eq('id', state.session.user.id);
+        }
         const pool = ['🍒','🍋','💎','7️⃣','👑','🔥'];
         const iconsOut = data.won ? ['7️⃣','7️⃣','7️⃣'] : [pool[Math.floor(Math.random()*pool.length)], pool[Math.floor(Math.random()*pool.length)], pool[Math.floor(Math.random()*pool.length)]];
         state.casinoLastResult = {
@@ -1252,13 +1381,29 @@
           </div>`;
       } else if (state.adminTab === 'gifts') {
         tabBody = `
-          <form id="nft-create-form" class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <input id="nft-title" type="text" required placeholder="Название подарка" class="input-soft" />
-            <input id="nft-price" type="number" min="1" required placeholder="Цена в RZ" class="input-soft" />
-            <input id="nft-supply" type="number" min="1" placeholder="Тираж (шт., пусто = ∞)" class="input-soft" />
-            <input id="nft-file" type="file" accept="image/*" class="input-soft" />
-            <input id="nft-url" type="url" placeholder="Или URL картинки" class="input-soft sm:col-span-2" />
-            <button type="submit" class="rz-accent-bg px-3 py-2 text-xs font-semibold sm:col-span-3">Создать NFT подарок</button>
+          <form id="nft-create-form" class="space-y-2.5">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <input id="nft-title" type="text" required placeholder="Название коллекции подарка" class="input-soft" />
+              <input id="nft-price" type="number" min="1" required placeholder="Цена в RZ" class="input-soft" />
+              <input id="nft-supply" type="number" min="1" placeholder="Тираж (шт., пусто = ∞)" class="input-soft" />
+            </div>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div class="p-2.5 space-y-1.5" style="background:var(--bg);border:1px solid var(--line-soft);border-radius:10px;">
+                <label class="block text-xs font-semibold text-white">Персонажи подарка (можно несколько файлов)</label>
+                <input id="nft-chars-files" type="file" accept="image/*" multiple class="w-full text-xs text-gray-300" />
+                <textarea id="nft-chars-urls" rows="2" placeholder="Или URL персонажей (по одному на строку)" class="input-soft" style="font-size:12px;"></textarea>
+              </div>
+              <div class="p-2.5 space-y-1.5" style="background:var(--bg);border:1px solid var(--line-soft);border-radius:10px;">
+                <label class="block text-xs font-semibold text-white">Фоны подарка (можно несколько файлов)</label>
+                <input id="nft-bgs-files" type="file" accept="image/*" multiple class="w-full text-xs text-gray-300" />
+                <textarea id="nft-bgs-urls" rows="2" placeholder="Или URL фонов (по одному на строку)" class="input-soft" style="font-size:12px;"></textarea>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 items-center">
+              <span class="text-xs text-gray-400">Палитры переливаний:</span>
+              ${TG_PALETTES.map((p, i) => `<label class="rz-pill-btn flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="nft-palette-chk" value="${i}" checked /><span>${p.name}</span></label>`).join('')}
+            </div>
+            <button type="submit" class="rz-accent-bg w-full py-2 text-xs font-semibold">Создать уникальный NFT подарок</button>
           </form>
           <div class="space-y-1.5 mt-3">
             ${state.nftGifts.map((g) => `<div class="flex items-center justify-between px-3 py-2 text-xs" style="background:var(--bg);border-radius:10px;"><span class="flex items-center gap-2 truncate"><img src="${esc(safeUrl(g.image_url))}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;" /><strong>${esc(g.title)}</strong> (${fmtCoins(g.price)} RZ · ${g.total_supply ? `${g.minted_count}/${g.total_supply} шт.` : `${g.minted_count}/∞ шт.`})</span><button type="button" data-del-gift="${esc(g.id)}" class="rz-pill-btn" style="color:#fb7185;">Удалить</button></div>`).join('')}
@@ -1351,22 +1496,38 @@
       document.getElementById('nft-create-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
-          let image_url = document.getElementById('nft-url').value.trim();
-          const file = document.getElementById('nft-file').files?.[0];
-          if (file) image_url = await uploadMediaFile(file, 'gifts');
-          if (!image_url) return toast('Загрузите картинку или укажите URL', true);
+          const charFiles = Array.from(document.getElementById('nft-chars-files').files || []);
+          const bgFiles = Array.from(document.getElementById('nft-bgs-files').files || []);
+          const charUrls = document.getElementById('nft-chars-urls').value.split('\n').map((s) => s.trim()).filter(Boolean);
+          const bgUrls = document.getElementById('nft-bgs-urls').value.split('\n').map((s) => s.trim()).filter(Boolean);
+
+          for (const f of charFiles) charUrls.push(await uploadMediaFile(f, 'gifts/chars'));
+          for (const f of bgFiles) bgUrls.push(await uploadMediaFile(f, 'gifts/bgs'));
+
+          const primaryChar = charUrls[0] || bgUrls[0] || '';
+          if (!primaryChar) return toast('Загрузите хотя бы одного персонажа или фон', true);
+
+          const palettes = Array.from(panel.querySelectorAll('.nft-palette-chk:checked')).map((c) => Number(c.value));
           const supplyVal = document.getElementById('nft-supply').value.trim();
           const totalSupply = supplyVal ? Number(supplyVal) : null;
           const rarityTag = totalSupply ? (totalSupply <= 10 ? 'legendary' : totalSupply <= 50 ? 'epic' : 'rare') : 'common';
-          const { error } = await sb.from('nft_gifts').insert({
+
+          const payload = {
             title: document.getElementById('nft-title').value.trim(),
             price: Number(document.getElementById('nft-price').value),
             rarity: rarityTag,
             total_supply: totalSupply,
-            image_url, created_by: state.session.user.id,
-          });
+            image_url: primaryChar,
+            traits_json: { characters: charUrls, backgrounds: bgUrls, palettes: palettes.length ? palettes : [0,1,2,3,4,5] },
+            created_by: state.session.user.id,
+          };
+          let { error } = await sb.from('nft_gifts').insert(payload);
+          if (error && String(error.message || '').includes('traits_json')) {
+            delete payload.traits_json;
+            ({ error } = await sb.from('nft_gifts').insert(payload));
+          }
           if (error) throw error;
-          toast('NFT подарок создан!'); await loadAllData();
+          toast('NFT подарок с вариантами создан!'); await loadAllData();
         } catch (err) { toast(err.message || 'Ошибка создания подарка', true); }
       });
       panel.querySelectorAll('[data-del-gift]').forEach((btn) => btn.addEventListener('click', async () => {
